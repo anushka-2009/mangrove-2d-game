@@ -3,161 +3,111 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mangrove Island — Protect the Coastline</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap"
-    rel="stylesheet"
-  />
+  <title>Mangrove Island – Protect the Coastline</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div id="app">
-    <canvas id="scene" aria-label="Mangrove Island tropical coastal scene"></canvas>
+  <canvas id="gameCanvas" aria-label="Mangrove Island 2D tropical coastal scene"></canvas>
 
-    <!-- Persistent Top Bar -->
-    <header class="top-bar">
-      <div class="island-badge hidden" id="islandBadge">
-        <span class="badge-dot"></span>
-        <span>Mangrove Island</span>
-      </div>
+  <!-- Sound Toggle (always accessible) -->
+  <button id="soundToggle" class="icon-btn sound-btn" type="button" aria-label="Toggle sound" aria-pressed="false" title="Toggle music & ocean ambience">
+    <svg id="soundIconOn" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" fill-opacity="0.2"></polygon>
+      <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+      <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+    </svg>
+    <svg id="soundIconOff" class="hidden" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" fill-opacity="0.15"></polygon>
+      <line x1="23" y1="9" x2="17" y2="15"></line>
+      <line x1="17" y1="9" x2="23" y2="15"></line>
+    </svg>
+    <span id="soundLabel">Sound: On</span>
+  </button>
 
-      <div class="top-actions">
-        <button
-          id="soundToggle"
-          class="icon-btn"
-          type="button"
-          aria-label="Toggle sound"
-          aria-pressed="false"
-          title="Toggle music & ocean ambience"
-        >
-          <span class="sound-waves" aria-hidden="true">
-            <svg class="icon-sound-on" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
-            </svg>
-            <svg class="icon-sound-off hidden" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-              <line x1="23" y1="9" x2="17" y2="15"></line>
-              <line x1="17" y1="9" x2="23" y2="15"></line>
+  <!-- Welcome Overlay (Phase 1 Title Screen) -->
+  <main id="welcomeOverlay" class="welcome-overlay">
+    <section class="hero-card" aria-labelledby="gameTitle">
+      <div class="badge">Phase 1 &bull; Coastal Sanctuary</div>
+      <h1 id="gameTitle">Welcome to <span>Mangrove Island</span></h1>
+      <p class="objective">
+        Our coastal village depends on a living shoreline. Plant and nurture
+        <strong>mangrove forests</strong> along the beach to break incoming waves,
+        prevent erosion, and protect the homes and wildlife of Mangrove Island.
+      </p>
+
+      <div class="actions">
+        <button id="startBtn" class="btn btn-primary" type="button">
+          <span class="play-icon-wrap" aria-hidden="true">
+            <svg class="play-icon" viewBox="0 0 24 24" width="22" height="22">
+              <circle class="play-ring" cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.8" />
+              <polygon points="10,7.5 17.5,12 10,16.5" fill="currentColor" />
             </svg>
           </span>
-          <span class="sound-label" id="soundLabel">Sound Off</span>
+          <span>Start</span>
+        </button>
+
+        <button id="howToPlayBtn" class="btn btn-secondary" type="button">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+          <span>How to Play</span>
         </button>
       </div>
-    </header>
 
-    <!-- Welcome Screen Overlay -->
-    <main id="welcomeOverlay" class="welcome-overlay">
-      <div class="hero-card">
-        <div class="hero-eyebrow">
-          <span class="leaf-dot"></span>
-          Coastal Restoration Adventure
-        </div>
-
-        <h1 class="game-title">
-          <span class="title-top">Welcome to</span>
-          <span class="title-main">Mangrove Island</span>
-        </h1>
-
-        <p class="objective-text">
-          Our peaceful seaside village needs your help. Restore the mangrove
-          planting zones along the shore to protect the sandy beaches and small
-          coastal houses from rising waves and storms.
-        </p>
-
-        <div class="cta-group">
-          <button id="startBtn" class="btn btn-primary" type="button">
-            <span class="play-icon-wrap" aria-hidden="true">
-              <span class="play-ring"></span>
-              <svg class="play-svg" viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-                <path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11-6.86a1 1 0 0 0 0-1.7l-11-6.86A1 1 0 0 0 8 5.14z" />
-              </svg>
-            </span>
-            <span>Start</span>
-          </button>
-
-          <button id="howToPlayBtn" class="btn btn-secondary" type="button">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="10"></circle>
-              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
-              <line x1="12" y1="17" x2="12.01" y2="17"></line>
-            </svg>
-            <span>How to Play</span>
-          </button>
-        </div>
-
-        <p class="audio-hint">
-          Tip: Toggle sound in the top-right corner for peaceful tropical music &amp; ocean waves.
-        </p>
-      </div>
-    </main>
-
-    <!-- Active Exploration HUD (shown after clicking Start) -->
-    <section id="exploreHud" class="explore-hud hidden" aria-live="polite">
-      <div class="hud-card">
-        <div class="hud-stat">
-          <span class="hud-label">Coastline Goal</span>
-          <span class="hud-value" id="zoneProgress">0 / 6 Zones Planted</span>
-        </div>
-        <div class="hud-divider"></div>
-        <p class="hud-tip">Click a glowing mangrove planting zone along the beach to plant a sapling.</p>
-        <button id="backHomeBtn" class="btn btn-ghost" type="button">Menu</button>
-      </div>
+      <p class="audio-hint">Click anywhere or press <strong>Start</strong> to enable tropical music &amp; ocean waves.</p>
     </section>
+  </main>
 
-    <!-- How to Play Modal -->
-    <div id="howToPlayModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="howToPlayTitle">
-      <div class="modal-card">
-        <button id="closeModalBtn" class="modal-close" type="button" aria-label="Close How to Play">
-          &times;
-        </button>
-        <h2 id="howToPlayTitle" class="modal-title">How to Protect the Coastline</h2>
-        <p class="modal-subtitle">
-          Mangrove roots act like a living seawall — slowing waves, trapping sand,
-          and sheltering the island village.
-        </p>
+  <!-- Minimal Active Coastline HUD (shown after clicking Start) -->
+  <header id="hud" class="hud hidden" aria-live="polite">
+    <div class="hud-pill">
+      <span class="hud-dot"></span>
+      <span>Objective: <strong>Protect the coastline</strong> by surveying mangrove planting zones</span>
+    </div>
+    <button id="backToTitleBtn" class="btn btn-ghost" type="button">Back to Welcome</button>
+  </header>
 
-        <ul class="steps-list">
-          <li>
-            <span class="step-num">1</span>
-            <div>
-              <strong>Explore the Shore</strong>
-              <p>Spot the glowing mangrove planting zones nestled between the ocean waves and the sandy beach.</p>
-            </div>
-          </li>
-          <li>
-            <span class="step-num">2</span>
-            <div>
-              <strong>Plant Mangroves</strong>
-              <p>Click each planting zone to place sturdy mangrove saplings and build a natural green barrier.</p>
-            </div>
-          </li>
-          <li>
-            <span class="step-num">3</span>
-            <div>
-              <strong>Shelter the Village</strong>
-              <p>Strong mangrove belts protect the small coastal houses and keep Mangrove Island calm and thriving.</p>
-            </div>
-          </li>
-        </ul>
-
-        <div class="modal-actions">
-          <button id="modalStartBtn" class="btn btn-primary" type="button">
-            <span class="play-icon-wrap" aria-hidden="true">
-              <span class="play-ring"></span>
-              <svg class="play-svg" viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
-                <path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11-6.86a1 1 0 0 0 0-1.7l-11-6.86A1 1 0 0 0 8 5.14z" />
-              </svg>
-            </span>
-            <span>Let's Begin</span>
-          </button>
-        </div>
+  <!-- How to Play Modal -->
+  <div id="howToPlayModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <button id="closeModalBtn" class="modal-close" type="button" aria-label="Close How to Play">&times;</button>
+      <h2 id="modalTitle">How to Play</h2>
+      <p class="modal-intro">
+        Your mission is to safeguard the families living along Mangrove Island's sandy shore.
+      </p>
+      <ul class="guide-list">
+        <li>
+          <span class="guide-icon" aria-hidden="true">🌱</span>
+          <div>
+            <strong>Spot the Planting Zones</strong>
+            <p>Glowing tide-pool plots mark the best places along the beach to restore mangroves.</p>
+          </div>
+        </li>
+        <li>
+          <span class="guide-icon" aria-hidden="true">🌊</span>
+          <div>
+            <strong>Shield the Coastline</strong>
+            <p>Mangrove roots absorb wave energy, trap sand, and slow coastal erosion during storms.</p>
+          </div>
+        </li>
+        <li>
+          <span class="guide-icon" aria-hidden="true">🏡</span>
+          <div>
+            <strong>Protect the Village</strong>
+            <p>Keep the seaside cottages safe and create a thriving habitat for seabirds and marine life.</p>
+          </div>
+        </li>
+      </ul>
+      <div class="modal-footer">
+        <button id="modalStartBtn" class="btn btn-primary" type="button">Let's Protect the Shore</button>
       </div>
     </div>
   </div>
+
+  <!-- Tooltip for hovering mangrove planting zones -->
+  <div id="zoneTooltip" class="zone-tooltip hidden" role="status"></div>
 
   <script src="audio.js"></script>
   <script src="game.js"></script>

@@ -1,66 +1,69 @@
-/**
- * Peaceful tropical Web Audio soundscape:
- * - Soft ocean wave ambience (filtered noise modulated like rolling surf)
- * - Gentle island melody (warm kalimba/marimba pentatonic notes & soft pad)
- * - Subtle UI & planting chimes
- */
+// Peaceful Web Audio API engine for tropical music + ocean wave ambience
 class TropicalAudio {
   constructor() {
     this.ctx = null;
     this.masterGain = null;
     this.oceanGain = null;
     this.musicGain = null;
-    this.enabled = false;
-    this.initialized = false;
-    this.melodyTimer = null;
-    this.chordIndex = 0;
+    this.isMuted = false;
+    this.isStarted = false;
+    this.musicTimer = null;
+    this.step = 0;
 
-    // C major / A minor tropical pentatonic chords
-    this.chords = [
-      [261.63, 329.63, 392.0], // C major
-      [220.0, 261.63, 329.63], // A minor
-      [174.61, 220.0, 261.63], // F major
-      [196.0, 246.94, 293.66], // G major
+    // Gentle C-major pentatonic / Lydian tropical marimba notes (Hz)
+    this.melody = [
+      261.63, 329.63, 392.00, 493.88, 523.25, 392.00, 329.63, 293.66,
+      261.63, 329.63, 440.00, 523.25, 587.33, 440.00, 392.00, 329.63
     ];
-    this.melodyNotes = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+    this.bass = [130.81, 146.83, 164.81, 130.81];
   }
 
-  init() {
-    if (this.initialized) return;
+  ensureContext() {
+    if (this.ctx) return;
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
 
     this.ctx = new AudioCtx();
     this.masterGain = this.ctx.createGain();
-    this.masterGain.gain.value = 0.0001;
+    this.masterGain.gain.value = this.isMuted ? 0 : 0.7;
     this.masterGain.connect(this.ctx.destination);
 
     this.oceanGain = this.ctx.createGain();
-    this.oceanGain.gain.value = 0.24;
+    this.oceanGain.gain.value = 0.28;
     this.oceanGain.connect(this.masterGain);
 
     this.musicGain = this.ctx.createGain();
-    this.musicGain.gain.value = 0.34;
+    this.musicGain.gain.value = 0.22;
     this.musicGain.connect(this.masterGain);
-
-    this._createOceanAmbience();
-    this._startMusicLoop();
-    this.initialized = true;
   }
 
-  _createOceanAmbience() {
+  start() {
+    this.ensureContext();
+    if (!this.ctx) return;
+
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+
+    if (this.isStarted) return;
+    this.isStarted = true;
+
+    this.startOceanAmbience();
+    this.startTropicalMusic();
+  }
+
+  startOceanAmbience() {
     const bufferSize = this.ctx.sampleRate * 4;
     const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
     const data = buffer.getChannelData(0);
 
-    // Pink-ish noise for natural surf
-    let b0 = 0, b1 = 0, b2 = 0;
+    // Soft brown/pink-ish noise for gentle surf
+    let lastOut = 0;
     for (let i = 0; i < bufferSize; i++) {
       const white = Math.random() * 2 - 1;
-      b0 = 0.997 * b0 + white * 0.029;
-      b1 = 0.985 * b1 + white * 0.032;
-      b2 = 0.950 * b2 + white * 0.048;
-      data[i] = (b0 + b1 + b2 + white * 0.02) * 0.7;
+      data[i] = (lastOut + 0.02 * white) / 1.02;
+      lastOut = data[i];
+      data[i] *= 2.8;
     }
 
     const noise = this.ctx.createBufferSource();
@@ -69,149 +72,105 @@ class TropicalAudio {
 
     const filter = this.ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.value = 380;
-    filter.Q.value = 0.8;
+    filter.frequency.value = 420;
 
-    // Gentle wave swell LFO
-    const swellLfo = this.ctx.createOscillator();
-    swellLfo.type = 'sine';
-    swellLfo.frequency.value = 0.14; // ~7s wave cycle
+    // Slow LFO modulating wave swell
+    const lfo = this.ctx.createOscillator();
+    const lfoGain = this.ctx.createGain();
+    lfo.type = 'sine';
+    lfo.frequency.value = 0.14; // ~7 seconds per wave
+    lfoGain.gain.value = 220;
 
-    const swellDepth = this.ctx.createGain();
-    swellDepth.gain.value = 0.14;
-    swellLfo.connect(swellDepth);
-    swellDepth.connect(this.oceanGain.gain);
+    lfo.connect(lfoGain);
+    lfoGain.connect(filter.frequency);
 
-    // Filter shimmer LFO
-    const freqDepth = this.ctx.createGain();
-    freqDepth.gain.value = 180;
-    swellLfo.connect(freqDepth);
-    freqDepth.connect(filter.frequency);
+    const swellGain = this.ctx.createGain();
+    swellGain.gain.value = 0.55;
+    const ampLfo = this.ctx.createOscillator();
+    const ampLfoGain = this.ctx.createGain();
+    ampLfo.type = 'sine';
+    ampLfo.frequency.value = 0.14;
+    ampLfoGain.gain.value = 0.25;
+    ampLfo.connect(ampLfoGain);
+    ampLfoGain.connect(swellGain.gain);
 
     noise.connect(filter);
-    filter.connect(this.oceanGain);
+    filter.connect(swellGain);
+    swellGain.connect(this.oceanGain);
 
     noise.start();
-    swellLfo.start();
+    lfo.start();
+    ampLfo.start();
   }
 
-  _playPadChord(notes) {
-    if (!this.ctx || !this.enabled) return;
+  playMarimbaNote(freq, duration, volume = 0.35) {
+    if (!this.ctx || this.isMuted) return;
     const now = this.ctx.currentTime;
-    const duration = 5.2;
-
-    notes.forEach((freq) => {
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      const filter = this.ctx.createBiquadFilter();
-
-      osc.type = 'triangle';
-      osc.frequency.value = freq;
-
-      filter.type = 'lowpass';
-      filter.frequency.value = 620;
-
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(0.055, now + 1.4);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-
-      osc.connect(filter);
-      filter.connect(gain);
-      gain.connect(this.musicGain);
-
-      osc.start(now);
-      osc.stop(now + duration + 0.1);
-    });
-  }
-
-  _playKalimbaNote(freq, delay = 0) {
-    if (!this.ctx || !this.enabled) return;
-    const start = this.ctx.currentTime + delay;
 
     const osc = this.ctx.createOscillator();
+    const overtone = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
 
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(freq, start);
+    osc.frequency.setValueAtTime(freq, now);
 
-    gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.linearRampToValueAtTime(0.11, start + 0.018);
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + 1.2);
+    overtone.type = 'triangle';
+    overtone.frequency.setValueAtTime(freq * 2, now);
+
+    const overtoneGain = this.ctx.createGain();
+    overtoneGain.gain.setValueAtTime(0.08, now);
+    overtoneGain.gain.exponentialRampToValueAtTime(0.001, now + duration * 0.45);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(volume, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
     osc.connect(gain);
+    overtone.connect(overtoneGain);
+    overtoneGain.connect(gain);
     gain.connect(this.musicGain);
 
-    osc.start(start);
-    osc.stop(start + 1.3);
-  }
-
-  _startMusicLoop() {
-    const tick = () => {
-      if (this.enabled && this.ctx && this.ctx.state === 'running') {
-        const chord = this.chords[this.chordIndex % this.chords.length];
-        this._playPadChord(chord);
-
-        // Sparse peaceful tropical melody notes
-        const noteA = this.melodyNotes[Math.floor(Math.random() * this.melodyNotes.length)];
-        const noteB = this.melodyNotes[Math.floor(Math.random() * this.melodyNotes.length)];
-        const noteC = this.melodyNotes[Math.floor(Math.random() * (this.melodyNotes.length - 1))];
-
-        this._playKalimbaNote(noteA, 0.3);
-        if (Math.random() > 0.25) this._playKalimbaNote(noteB, 1.55);
-        if (Math.random() > 0.35) this._playKalimbaNote(noteC, 2.95);
-
-        this.chordIndex++;
-      }
-      this.melodyTimer = window.setTimeout(tick, 4200);
-    };
-    tick();
-  }
-
-  toggle() {
-    if (!this.initialized) {
-      this.init();
-    }
-    if (!this.ctx) return false;
-
-    this.enabled = !this.enabled;
-    const now = this.ctx.currentTime;
-
-    if (this.enabled) {
-      if (this.ctx.state === 'suspended') {
-        this.ctx.resume();
-      }
-      this.masterGain.gain.cancelScheduledValues(now);
-      this.masterGain.gain.setTargetAtTime(0.75, now, 0.25);
-      this.playClick();
-    } else {
-      this.masterGain.gain.cancelScheduledValues(now);
-      this.masterGain.gain.setTargetAtTime(0.0001, now, 0.18);
-    }
-    return this.enabled;
-  }
-
-  playClick() {
-    if (!this.ctx || !this.enabled) return;
-    const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(660, now);
-    osc.frequency.exponentialRampToValueAtTime(880, now + 0.08);
-    gain.gain.setValueAtTime(0.08, now);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
-    osc.connect(gain);
-    gain.connect(this.masterGain);
     osc.start(now);
-    osc.stop(now + 0.14);
+    overtone.start(now);
+    osc.stop(now + duration + 0.05);
+    overtone.stop(now + duration + 0.05);
   }
 
-  playPlantChime() {
-    if (!this.ctx || !this.enabled) return;
-    const notes = [523.25, 659.25, 783.99];
-    notes.forEach((n, i) => {
-      this._playKalimbaNote(n, i * 0.07);
-    });
+  startTropicalMusic() {
+    this.musicTimer = setInterval(() => {
+      if (!this.ctx || this.ctx.state !== 'running' || this.isMuted) return;
+
+      const idx = this.step % this.melody.length;
+      const freq = this.melody[idx];
+
+      // Slight humanization
+      if (idx % 2 === 0 || Math.random() > 0.25) {
+        this.playMarimbaNote(freq, 0.9, 0.32);
+      }
+
+      if (idx % 4 === 0) {
+        const bassFreq = this.bass[Math.floor(idx / 4) % this.bass.length];
+        this.playMarimbaNote(bassFreq, 1.6, 0.24);
+      }
+
+      this.step++;
+    }, 520);
+  }
+
+  playUiChime() {
+    this.start();
+    if (!this.ctx || this.isMuted) return;
+    this.playMarimbaNote(523.25, 0.35, 0.3);
+    setTimeout(() => this.playMarimbaNote(659.25, 0.45, 0.24), 70);
+  }
+
+  toggleMute() {
+    this.start();
+    this.isMuted = !this.isMuted;
+    if (this.masterGain && this.ctx) {
+      this.masterGain.gain.setTargetAtTime(this.isMuted ? 0 : 0.7, this.ctx.currentTime, 0.08);
+    }
+    return this.isMuted;
   }
 }
 
