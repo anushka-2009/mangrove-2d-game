@@ -279,6 +279,25 @@ class TropicalAudio {
     osc.stop(now + 0.07);
   }
 
+  playEmergencySiren() {
+    this.start();
+    if (!this.ctx || this.isMuted) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.linearRampToValueAtTime(760, now + 0.25);
+    osc.frequency.linearRampToValueAtTime(520, now + 0.5);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.22, now + 0.05);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.56);
+  }
+
   playThunder() {
     this.start();
     if (!this.ctx || this.isMuted) return;
@@ -438,6 +457,25 @@ class TropicalAudio {
     gain.connect(this.masterGain);
     osc.start(now);
     osc.stop(now + 0.07);
+  }
+
+  playEmergencySiren() {
+    this.start();
+    if (!this.ctx || this.isMuted) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.linearRampToValueAtTime(760, now + 0.25);
+    osc.frequency.linearRampToValueAtTime(520, now + 0.5);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.22, now + 0.05);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.56);
   }
 
   playThunder() {
