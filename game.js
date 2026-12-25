@@ -718,6 +718,16 @@
           protectionScore += pts;
           protectionScoreEl.textContent = String(protectionScore);
           spawnFloatingScore(w.x, zy - 44, `+${pts} (${scoreMultiplier}x)`, true);
+
+          // Phase 22: Mangrove durability under repeated wave attacks
+          if (w.zone.treeHp === undefined) w.zone.treeHp = 100;
+          w.zone.treeHp = Math.max(0, w.zone.treeHp - (level >= 2 ? 20 : 12));
+          if (w.zone.treeHp <= 0) {
+            w.zone.planted = null;
+            w.zone.growth = 0;
+            w.zone.treeHp = 100;
+            showToast('A mangrove weakened from waves — replant that zone!');
+          }
         }
       }
 
@@ -1256,6 +1266,7 @@
     if (!species || inventory[species] <= 0 || zone.planted) return false;
     zone.planted = species;
     zone.growth = 0;
+    zone.treeHp = 100;
     zone.plantedAt = time;
     inventory[species] -= 1;
 
