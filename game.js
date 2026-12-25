@@ -767,13 +767,23 @@
       ctx.translate(w.x, w.y);
       ctx.globalAlpha = Math.max(0, w.alpha);
 
-      // Phase 9: Directional warning arrow above incoming wave
+      // Phase 9 & 17: Directional warning arrow & rapid wave trail
+      if (!w.resolved && !w.slowed && w.speed > 88) {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.38)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-w.width * 0.25, 4);
+        ctx.lineTo(-w.width * 0.25 - (w.vx || 0) * 0.25, -24);
+        ctx.moveTo(w.width * 0.25, 4);
+        ctx.lineTo(w.width * 0.25 - (w.vx || 0) * 0.25, -24);
+        ctx.stroke();
+      }
       if (!w.resolved && !w.slowed && w.dirLabel) {
         const bob = Math.sin(time * 7 + w.x * 0.03) * 3;
         ctx.font = '800 16px "Segoe UI", system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillStyle = '#fff5be';
-        ctx.fillText(w.dirLabel, 0, -w.height - 10 + bob);
+        ctx.fillText(w.speed > 88 ? `⚡${w.dirLabel}` : w.dirLabel, 0, -w.height - 10 + bob);
       }
 
       if (w.angle) ctx.rotate(-w.angle * 0.25);
