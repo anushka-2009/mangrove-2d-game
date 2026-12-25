@@ -40,6 +40,16 @@
   const confirmPlantBtn = document.getElementById('confirmPlantBtn');
   const timerPill = document.getElementById('timerPill');
   const countdownTimerEl = document.getElementById('countdownTimer');
+  const multiplierBadgeEl = document.getElementById('multiplierBadge');
+  const victoryModal = document.getElementById('victoryModal');
+  const victoryTitleEl = document.getElementById('victoryTitle');
+  const victorySummaryEl = document.getElementById('victorySummary');
+  const finalScoreEl = document.getElementById('finalScore');
+  const housesSavedEl = document.getElementById('housesSaved');
+  const bestMultiplierEl = document.getElementById('bestMultiplier');
+  const victoryReplayBtn = document.getElementById('victoryReplayBtn');
+  const nextLevelBtn = document.getElementById('nextLevelBtn');
+  const starEls = Array.from(document.querySelectorAll('#starRow .star'));
 
   let width = window.innerWidth;
   let height = window.innerHeight;
@@ -78,6 +88,9 @@
   ];
   let phase5TimeLeft = 60;
   let phase5Finished = false;
+  let blockStreak = 0;
+  let scoreMultiplier = 1;
+  let bestMultiplier = 1;
 
   // Clouds
   const clouds = Array.from({ length: 6 }, (_, i) => ({
@@ -538,14 +551,44 @@
     });
   }
 
+  function showVictoryScreen() {
+    const alive = houses.filter((h) => h.hp > 0).length;
+    const avgHp = houses.reduce((sum, h) => sum + h.hp, 0) / houses.length;
+    let stars = 0;
+    if (alive === 3 && avgHp >= 70) stars = 3;
+    else if (alive >= 2) stars = 2;
+    else if (alive >= 1) stars = 1;
+
+    victoryTitleEl.textContent = stars === 3 ? 'Level 1 Mastered!' : stars >= 1 ? 'Level 1 Complete!' : 'Try Again!';
+    victorySummaryEl.textContent = stars === 3
+      ? 'Outstanding coastal defense! All three houses stand strong.'
+      : stars >= 1
+        ? `You saved ${alive} of 3 houses before the timer expired.`
+        : 'All houses were damaged by the waves. Plant mangroves early and try again!';
+    finalScoreEl.textContent = String(protectionScore);
+    housesSavedEl.textContent = `${alive} / 3`;
+    bestMultiplierEl.textContent = `${bestMultiplier}x`;
+
+    starEls.forEach((el) => el.classList.remove('earned'));
+    victoryModal.classList.remove('hidden');
+
+    if (stars > 0) {
+      window.tropicalAudio.playVictoryMusic();
+      starEls.forEach((el, idx) => {
+        if (idx < stars) {
+          setTimeout(() => el.classList.add('earned'), 220 + idx * 240);
+        }
+      });
+    }
+  }
+
   function updateAndDrawWaves(dt) {
     if (phase === 3 && isPlaying && !phase5Finished) {
       phase5TimeLeft = Math.max(0, phase5TimeLeft - dt);
       if (countdownTimerEl) countdownTimerEl.textContent = String(Math.ceil(phase5TimeLeft));
       if (phase5TimeLeft <= 0) {
         phase5Finished = true;
-        const alive = houses.filter((h) => h.hp > 0).length;
-        showToast(`Time's up! ${alive} / 3 houses saved! Score: ${protectionScore}`);
+        showVictoryScreen();
       }
 
       waveSpawnTimer -= dt;
@@ -572,10 +615,16 @@
           window.tropicalAudio.playWaterSplash(1.0);
           spawnSplash(w.x, zy - 6, 16);
 
-          const pts = w.zone.planted === 'red' ? 30 : 25;
+          blockStreak += 1;
+          scoreMultiplier = Math.min(3, 1 + Math.floor(blockStreak / 2));
+          bestMultiplier = Math.max(bestMultiplier, scoreMultiplier);
+          if (multiplierBadgeEl) multiplierBadgeEl.textContent = `${scoreMultiplier}x`;
+
+          const basePts = w.zone.planted === 'red' ? 30 : 25;
+          const pts = basePts * scoreMultiplier;
           protectionScore += pts;
           protectionScoreEl.textContent = String(protectionScore);
-          spawnFloatingScore(w.x, zy - 44, `+${pts} Protected!`, true);
+          spawnFloatingScore(w.x, zy - 44, `+${pts} (${scoreMultiplier}x)`, true);
         }
       }
 
@@ -594,6 +643,9 @@
             }
           }
           if (nearest && nearest.hp > 0) {
+            blockStreak = 0;
+            scoreMultiplier = 1;
+            if (multiplierBadgeEl) multiplierBadgeEl.textContent = '1x';
             nearest.hp = Math.max(0, nearest.hp - 20);
             nearest.shake = 0.45;
             nearest.flash = 0.45;
@@ -603,7 +655,7 @@
 
             if (houses.every((h) => h.hp <= 0) && !phase5Finished) {
               phase5Finished = true;
-              showToast('All houses damaged! Plant more mangroves and try again.');
+              showVictoryScreen();
             }
           } else {
             window.tropicalAudio.playWaterSplash(0.65);
@@ -1240,6 +1292,30 @@
     window.tropicalAudio.playButtonClick();
     spawnIncomingWave();
   });
+
+  if (victoryReplayBtn) {
+    victoryReplayBtn.addEventListener('click', () => {
+      window.tropicalAudio.playButtonClick();
+      victoryModal.classList.add('hidden');
+      protectionScore = 0;
+      blockStreak = 0;
+      scoreMultiplier = 1;
+      bestMultiplier = 1;
+      if (multiplierBadgeEl) multiplierBadgeEl.textContent = '1x';
+      protectionScoreEl.textContent = '0';
+      incomingWaves.length = 0;
+      resetPhase2();
+      startPhase3();
+    });
+  }
+
+  if (nextLevelBtn) {
+    nextLevelBtn.addEventListener('click', () => {
+      window.tropicalAudio.playButtonClick();
+      victoryModal.classList.add('hidden');
+      showToast('Level 2 coming soon! Thanks for protecting Mangrove Island.');
+    });
+  }
 
   continueModal.addEventListener('click', (e) => {
     if (e.target === continueModal) {

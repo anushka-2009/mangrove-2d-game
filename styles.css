@@ -528,6 +528,79 @@ body {
   }
 }
 
+/* Phase 6: Score Multiplier & Three-Star Performance Screen */
+.mult-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--coral);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.victory-card {
+  text-align: center;
+}
+
+.star-row {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin: 10px 0 14px;
+}
+
+.star {
+  font-size: 3rem;
+  color: #d6dfe2;
+  display: inline-block;
+  transition: color 0.3s ease;
+}
+
+.star.earned {
+  color: #ffb703;
+  text-shadow: 0 4px 14px rgba(255, 183, 3, 0.55);
+  animation: starPop 0.55s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+
+.victory-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 22px;
+}
+
+.victory-stats > div {
+  padding: 10px 8px;
+  border-radius: 14px;
+  background: rgba(14, 124, 123, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.victory-stats span {
+  font-size: 0.76rem;
+  color: var(--ink-soft);
+}
+
+.victory-stats strong {
+  font-size: 1.15rem;
+  color: var(--teal-deep);
+}
+
+@keyframes starPop {
+  from {
+    opacity: 0;
+    transform: scale(0.2) rotate(-25deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
 @keyframes floatIn {
   from {
     opacity: 0;

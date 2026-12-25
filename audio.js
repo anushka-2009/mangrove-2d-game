@@ -296,6 +296,22 @@ class TropicalAudio {
     this.playWaterSplash(1.1);
   }
 
+  playVictoryMusic() {
+    this.start();
+    if (!this.ctx || this.isMuted) return;
+    const fanfare = [
+      { f: 523.25, t: 0, d: 0.35 },
+      { f: 659.25, t: 130, d: 0.35 },
+      { f: 783.99, t: 260, d: 0.4 },
+      { f: 1046.5, t: 420, d: 0.9 },
+      { f: 783.99, t: 560, d: 0.35 },
+      { f: 1046.5, t: 720, d: 1.1 }
+    ];
+    fanfare.forEach((n) => {
+      setTimeout(() => this.playMarimbaNote(n.f, n.d, 0.36), n.t);
+    });
+  }
+
   toggleMute() {
     this.start();
     this.isMuted = !this.isMuted;
