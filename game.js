@@ -37,6 +37,7 @@
   const scorePill = document.getElementById('scorePill');
   const protectionScoreEl = document.getElementById('protectionScore');
   const startWaveBtn = document.getElementById('startWaveBtn');
+  const repairBtn = document.getElementById('repairBtn');
   const pauseBtn = document.getElementById('pauseBtn');
   const cancelSelectBtn = document.getElementById('cancelSelectBtn');
   const confirmPlantBtn = document.getElementById('confirmPlantBtn');
@@ -1349,6 +1350,7 @@
     if (timerPill) timerPill.classList.remove('hidden');
     if (countdownTimerEl) countdownTimerEl.textContent = '60';
     startWaveBtn.classList.remove('hidden');
+    if (repairBtn) repairBtn.classList.remove('hidden');
     if (pauseBtn) pauseBtn.classList.remove('hidden');
     isPaused = false;
     wavesSent = 0;
@@ -1378,6 +1380,32 @@
       setTimeout(() => spawnIncomingWave(), 450);
     }
   });
+
+  if (repairBtn) {
+    repairBtn.addEventListener('click', () => {
+      const needsRepair = houses.some((h) => h.hp < h.maxHp && h.hp > 0);
+      if (!needsRepair) {
+        window.tropicalAudio.playSelectSound();
+        showToast('All standing houses are already at full health!');
+        return;
+      }
+      if (protectionScore < 50) {
+        window.tropicalAudio.playInvalidSound();
+        showToast('Need 50 score points to repair damaged houses.');
+        return;
+      }
+      protectionScore -= 50;
+      protectionScoreEl.textContent = String(protectionScore);
+      for (const h of houses) {
+        if (h.hp > 0 && h.hp < h.maxHp) {
+          h.hp = Math.min(h.maxHp, h.hp + 25);
+          spawnFloatingScore(h.rx * width, h.ry * height - 74, '+25 Repaired!', true);
+        }
+      }
+      window.tropicalAudio.playPlantSuccess();
+      showToast('Coastal houses repaired (+25% HP)!');
+    });
+  }
 
   if (pauseBtn) {
     pauseBtn.addEventListener('click', () => {
