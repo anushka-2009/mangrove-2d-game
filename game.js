@@ -36,6 +36,8 @@
   const scorePill = document.getElementById('scorePill');
   const protectionScoreEl = document.getElementById('protectionScore');
   const startWaveBtn = document.getElementById('startWaveBtn');
+  const cancelSelectBtn = document.getElementById('cancelSelectBtn');
+  const confirmPlantBtn = document.getElementById('confirmPlantBtn');
 
   let width = window.innerWidth;
   let height = window.innerHeight;
@@ -794,6 +796,53 @@
     drawPalmTree(width * 0.9, base + 16, 1.1, -1);
   }
 
+  function drawPlacementIndicator() {
+    if (!isPlaying || (!draggingSpecies && !(selectedSpecies && inventory[selectedSpecies] > 0))) return;
+    if (pointer.x < 0 || pointer.y < 0 || pointer.y > height - 110) return;
+
+    const hit = findZoneAt(pointer.x, pointer.y);
+    const isValid = Boolean(hit);
+
+    ctx.save();
+    ctx.translate(isValid ? hit.x : pointer.x, isValid ? hit.y : pointer.y);
+    if (isValid) {
+      // Green valid placement indicator
+      ctx.fillStyle = 'rgba(46, 204, 113, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, hit.zone.radius * 1.18, hit.zone.radius * 0.56, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#2ecc71';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, hit.zone.radius * 1.18, hit.zone.radius * 0.56, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.font = '700 12px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#e8fff3';
+      ctx.fillText('✓ Valid Location', 0, -hit.zone.radius * 0.68);
+    } else {
+      // Red invalid placement indicator
+      ctx.fillStyle = 'rgba(231, 76, 60, 0.2)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 32, 16, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.setLineDash([6, 5]);
+      ctx.strokeStyle = '#e74c3c';
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 32, 16, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.font = '700 12px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffe6e3';
+      ctx.fillText('✕ Invalid Location', 0, -24);
+    }
+    ctx.restore();
+  }
+
   let lastTime = performance.now();
   function render(now) {
     const dt = Math.min((now - lastTime) / 1000, 0.05);
@@ -808,6 +857,7 @@
     drawBeach();
     updateAndDrawWaves(dt);
     drawPlantingZones(dt);
+    drawPlacementIndicator();
     updateEffects(dt);
     drawVillage();
 
@@ -841,6 +891,10 @@
         }
       }
     }
+
+    const isSelValid = isPlaying && selectedSpecies && inventory[selectedSpecies] > 0;
+    if (cancelSelectBtn) cancelSelectBtn.classList.toggle('hidden', !isSelValid);
+    if (confirmPlantBtn) confirmPlantBtn.classList.toggle('hidden', !isSelValid);
 
     const planted = plantingZones.filter((z) => z.planted).length;
     plantedCountEl.textContent = String(planted);
@@ -898,6 +952,10 @@
     window.tropicalAudio.playPlantSuccess();
     spawnPlantEffects(x, y);
     updateInventoryUI();
+
+    const isSelValid = isPlaying && selectedSpecies && inventory[selectedSpecies] > 0;
+    if (cancelSelectBtn) cancelSelectBtn.classList.toggle('hidden', !isSelValid);
+    if (confirmPlantBtn) confirmPlantBtn.classList.toggle('hidden', !isSelValid);
 
     const planted = plantingZones.filter((z) => z.planted).length;
     const meta = speciesMeta[species];
@@ -966,8 +1024,34 @@
     const hit = findZoneAt(e.clientX, e.clientY);
     if (hit) {
       plantInZone(hit.zone, hit.x, hit.y, selectedSpecies);
+    } else if (e.clientY < height - 110) {
+      window.tropicalAudio.playInvalidSound();
+      showToast('Invalid location — move to a glowing shoreline planting zone.');
     }
   });
+
+  if (cancelSelectBtn) {
+    cancelSelectBtn.addEventListener('click', () => {
+      window.tropicalAudio.playSelectSound();
+      selectedSpecies = null;
+      draggingSpecies = null;
+      dragGhost.classList.add('hidden');
+      updateInventoryUI();
+    });
+  }
+
+  if (confirmPlantBtn) {
+    confirmPlantBtn.addEventListener('click', () => {
+      if (!selectedSpecies || inventory[selectedSpecies] <= 0) return;
+      const nextZone = plantingZones.find((z) => !z.planted);
+      if (nextZone) {
+        plantInZone(nextZone, nextZone.rx * width, nextZone.ry * height, selectedSpecies);
+      } else {
+        window.tropicalAudio.playInvalidSound();
+        showToast('All planting zones are already filled!');
+      }
+    });
+  }
 
   canvas.addEventListener('pointerleave', () => {
     pointer.x = -1000;
@@ -1008,6 +1092,10 @@
     if (continueBtn.disabled) return;
     window.tropicalAudio.playButtonClick();
     window.tropicalAudio.playUiChime();
+    const isSelValid = isPlaying && selectedSpecies && inventory[selectedSpecies] > 0;
+    if (cancelSelectBtn) cancelSelectBtn.classList.toggle('hidden', !isSelValid);
+    if (confirmPlantBtn) confirmPlantBtn.classList.toggle('hidden', !isSelValid);
+
     const planted = plantingZones.filter((z) => z.planted).length;
     continueModalText.textContent = planted === plantingZones.length
       ? `Amazing work! You planted all ${planted} mangrove zones and built a strong living shield for Mangrove Island's village.`

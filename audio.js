@@ -255,6 +255,29 @@ class TropicalAudio {
     src.start(now);
   }
 
+  playSelectSound() {
+    this.start();
+    if (!this.ctx || this.isMuted) return;
+    this.playMarimbaNote(587.33, 0.22, 0.22);
+  }
+
+  playInvalidSound() {
+    this.start();
+    if (!this.ctx || this.isMuted) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(220, now);
+    osc.frequency.exponentialRampToValueAtTime(150, now + 0.14);
+    gain.gain.setValueAtTime(0.2, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.17);
+  }
+
   toggleMute() {
     this.start();
     this.isMuted = !this.isMuted;
