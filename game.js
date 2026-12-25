@@ -665,7 +665,8 @@
           if (!risingSoundPlayed) {
             risingSoundPlayed = true;
             window.tropicalAudio.playRisingWater();
-            showToast('⚠ High tide warning! Moderately powerful waves incoming.');
+            window.tropicalAudio.playThunder();
+            showToast('⛈ Storm Warning! Heavy rain & high tide incoming.');
           }
         }
       }
