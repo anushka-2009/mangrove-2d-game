@@ -278,6 +278,24 @@ class TropicalAudio {
     osc.stop(now + 0.17);
   }
 
+  playHouseHit() {
+    this.start();
+    if (!this.ctx || this.isMuted) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(140, now);
+    osc.frequency.exponentialRampToValueAtTime(55, now + 0.22);
+    gain.gain.setValueAtTime(0.28, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.25);
+    this.playWaterSplash(1.1);
+  }
+
   toggleMute() {
     this.start();
     this.isMuted = !this.isMuted;

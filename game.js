@@ -38,6 +38,8 @@
   const startWaveBtn = document.getElementById('startWaveBtn');
   const cancelSelectBtn = document.getElementById('cancelSelectBtn');
   const confirmPlantBtn = document.getElementById('confirmPlantBtn');
+  const timerPill = document.getElementById('timerPill');
+  const countdownTimerEl = document.getElementById('countdownTimer');
 
   let width = window.innerWidth;
   let height = window.innerHeight;
@@ -67,6 +69,15 @@
   const incomingWaves = [];
   const splashParticles = [];
   const floatingTexts = [];
+
+  // Phase 5: Three coastal houses with individual health bars & countdown timer
+  const houses = [
+    { id: 0, name: 'West House', rx: 0.22, ry: 0.85, scale: 0.96, roof: '#d96b43', wall: '#fff4de', hp: 100, maxHp: 100, shake: 0, flash: 0 },
+    { id: 1, name: 'Center House', rx: 0.53, ry: 0.855, scale: 1.04, roof: '#c85a3b', wall: '#fff7e8', hp: 100, maxHp: 100, shake: 0, flash: 0 },
+    { id: 2, name: 'East House', rx: 0.80, ry: 0.85, scale: 0.94, roof: '#e07a5f', wall: '#fff4de', hp: 100, maxHp: 100, shake: 0, flash: 0 }
+  ];
+  let phase5TimeLeft = 60;
+  let phase5Finished = false;
 
   // Clouds
   const clouds = Array.from({ length: 6 }, (_, i) => ({
@@ -528,11 +539,19 @@
   }
 
   function updateAndDrawWaves(dt) {
-    if (phase === 3 && isPlaying) {
+    if (phase === 3 && isPlaying && !phase5Finished) {
+      phase5TimeLeft = Math.max(0, phase5TimeLeft - dt);
+      if (countdownTimerEl) countdownTimerEl.textContent = String(Math.ceil(phase5TimeLeft));
+      if (phase5TimeLeft <= 0) {
+        phase5Finished = true;
+        const alive = houses.filter((h) => h.hp > 0).length;
+        showToast(`Time's up! ${alive} / 3 houses saved! Score: ${protectionScore}`);
+      }
+
       waveSpawnTimer -= dt;
       if (waveSpawnTimer <= 0 && incomingWaves.length < 4) {
         spawnIncomingWave();
-        waveSpawnTimer = 2.8 + Math.random() * 1.4;
+        waveSpawnTimer = 2.6 + Math.random() * 1.4;
       }
     }
 
@@ -564,9 +583,33 @@
       if (!w.resolved && w.y >= w.targetY) {
         w.resolved = true;
         if (!w.hitBarrier) {
-          window.tropicalAudio.playWaterSplash(0.65);
-          spawnSplash(w.x, w.targetY, 10);
-          spawnFloatingScore(w.x, w.targetY - 24, 'Unprotected!', false);
+          // Find nearest coastal house to apply wave damage
+          let nearest = houses[0];
+          let bestDist = Infinity;
+          for (const h of houses) {
+            const d = Math.abs(w.x - h.rx * width);
+            if (d < bestDist) {
+              bestDist = d;
+              nearest = h;
+            }
+          }
+          if (nearest && nearest.hp > 0) {
+            nearest.hp = Math.max(0, nearest.hp - 20);
+            nearest.shake = 0.45;
+            nearest.flash = 0.45;
+            window.tropicalAudio.playHouseHit();
+            spawnSplash(w.x, w.targetY, 12);
+            spawnFloatingScore(nearest.rx * width, nearest.ry * height - 74, `-20 ${nearest.name}`, false);
+
+            if (houses.every((h) => h.hp <= 0) && !phase5Finished) {
+              phase5Finished = true;
+              showToast('All houses damaged! Plant more mangroves and try again.');
+            }
+          } else {
+            window.tropicalAudio.playWaterSplash(0.65);
+            spawnSplash(w.x, w.targetY, 10);
+            spawnFloatingScore(w.x, w.targetY - 24, 'Unprotected!', false);
+          }
         }
       }
 
@@ -782,18 +825,61 @@
     ctx.restore();
   }
 
-  function drawVillage() {
+  function drawHouseHealthBar(x, y, house) {
+    const bw = 64;
+    const bh = 9;
+    const ratio = Math.max(0, house.hp / house.maxHp);
+    const barColor = ratio > 0.6 ? '#2ecc71' : ratio > 0.3 ? '#f39c12' : '#e74c3c';
+
+    ctx.save();
+    ctx.translate(x, y - 78);
+
+    // Background track
+    ctx.fillStyle = 'rgba(12, 40, 48, 0.72)';
+    ctx.beginPath();
+    ctx.roundRect(-bw / 2 - 2, -2, bw + 4, bh + 4, 6);
+    ctx.fill();
+
+    // Fill
+    ctx.fillStyle = barColor;
+    ctx.beginPath();
+    ctx.roundRect(-bw / 2, 0, bw * ratio, bh, 4);
+    ctx.fill();
+
+    // Numeric HP label
+    ctx.font = '700 10px "Segoe UI", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(`${Math.round(house.hp)}%`, 0, -5);
+
+    // Bouncing warning icon when damaged
+    if (house.hp <= 60 && house.hp > 0) {
+      const bob = Math.sin(time * 7) * 3;
+      ctx.font = '800 16px "Segoe UI", system-ui, sans-serif';
+      ctx.fillStyle = '#ffcf40';
+      ctx.fillText('⚠', 0, -18 + bob);
+    }
+
+    ctx.restore();
+  }
+
+  function drawVillage(dt = 0.016) {
     const base = height * 0.85;
     drawPalmTree(width * 0.08, base + 12, 1.05, 1);
-    drawHouse(width * 0.16, base + 14, 0.92, '#d96b43', '#fff4de');
-    drawHouse(width * 0.28, base + 10, 0.8, '#e09f3e', '#fdf0d5');
+    drawPalmTree(width * 0.39, base + 18, 0.95, -1);
+    drawPalmTree(width * 0.67, base + 12, 1.0, 1);
+    drawPalmTree(width * 0.91, base + 16, 1.1, -1);
 
-    drawPalmTree(width * 0.42, base + 18, 0.95, -1);
-    drawHouse(width * 0.56, base + 16, 1.0, '#c85a3b', '#fff7e8');
-    drawPalmTree(width * 0.65, base + 12, 1.0, 1);
+    for (const h of houses) {
+      if (h.shake > 0) h.shake = Math.max(0, h.shake - dt);
+      if (h.flash > 0) h.flash = Math.max(0, h.flash - dt);
 
-    drawHouse(width * 0.78, base + 12, 0.88, '#e07a5f', '#fff4de');
-    drawPalmTree(width * 0.9, base + 16, 1.1, -1);
+      const shakeX = h.shake > 0 ? Math.sin(time * 48) * 6 * (h.shake / 0.45) : 0;
+      const hx = h.rx * width + shakeX;
+      const hy = h.ry * height + 10;
+      drawHouse(hx, hy, h.scale, h.flash > 0 ? '#e74c3c' : h.roof, h.flash > 0 ? '#ffd6d1' : h.wall);
+      drawHouseHealthBar(hx, hy, h);
+    }
   }
 
   function drawPlacementIndicator() {
@@ -859,7 +945,7 @@
     drawPlantingZones(dt);
     drawPlacementIndicator();
     updateEffects(dt);
-    drawVillage();
+    drawVillage(dt);
 
     requestAnimationFrame(render);
   }
@@ -1120,11 +1206,20 @@
 
   function startPhase3() {
     phase = 3;
+    phase5TimeLeft = 60;
+    phase5Finished = false;
+    for (const h of houses) {
+      h.hp = h.maxHp;
+      h.shake = 0;
+      h.flash = 0;
+    }
     waveSpawnTimer = 0.4;
     continueModal.classList.add('hidden');
     scorePill.classList.remove('hidden');
+    if (timerPill) timerPill.classList.remove('hidden');
+    if (countdownTimerEl) countdownTimerEl.textContent = '60';
     startWaveBtn.classList.remove('hidden');
-    hudObjective.innerHTML = 'Phase 3: <strong>Protect the village</strong> — watch waves slow at mangrove barriers!';
+    hudObjective.innerHTML = 'Phase 5: <strong>Protect all 3 coastal houses</strong> before time runs out!';
 
     // Top up saplings slightly so player can reinforce open zones
     inventory.red = Math.max(inventory.red, 1);
