@@ -772,7 +772,11 @@
     hoveredZone = null;
     const isHighlighting = isPlaying && (draggingSpecies || (selectedSpecies && inventory[selectedSpecies] > 0));
 
+    // Phase 13: Shifting sandbank drift in Level 2+
+    const shiftedZoneId = level >= 2 ? (Math.floor(time / 10) % plantingZones.length) + 1 : -1;
+
     for (const zone of plantingZones) {
+      zone.unavailable = !zone.planted && zone.id === shiftedZoneId;
       const x = zone.rx * width;
       const y = zone.ry * height;
       const dist = Math.hypot(pointer.x - x, pointer.y - y);
@@ -825,18 +829,25 @@
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Tiny sprout icon in center
-      ctx.fillStyle = isHovered ? '#ffffff' : '#0e7c7b';
-      ctx.beginPath();
-      ctx.ellipse(-5, -4, 6, 3.5, -0.5, 0, Math.PI * 2);
-      ctx.ellipse(5, -5, 6, 3.5, 0.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = isHovered ? '#0e7c7b' : '#095256';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(0, 4);
-      ctx.lineTo(0, -3);
-      ctx.stroke();
+      // Tiny sprout icon (or shifting-sand wait icon if temporarily unavailable)
+      if (zone.unavailable) {
+        ctx.font = '700 16px "Segoe UI", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#fff5be';
+        ctx.fillText('⏳', 0, 6);
+      } else {
+        ctx.fillStyle = isHovered ? '#ffffff' : '#0e7c7b';
+        ctx.beginPath();
+        ctx.ellipse(-5, -4, 6, 3.5, -0.5, 0, Math.PI * 2);
+        ctx.ellipse(5, -5, 6, 3.5, 0.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = isHovered ? '#0e7c7b' : '#095256';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, 4);
+        ctx.lineTo(0, -3);
+        ctx.stroke();
+      }
 
       ctx.restore();
     }
@@ -1172,7 +1183,7 @@
     for (const zone of plantingZones) {
       const x = zone.rx * width;
       const y = zone.ry * height;
-      if (!zone.planted && Math.hypot(px - x, py - y) <= zone.radius + 22) {
+      if (!zone.planted && !zone.unavailable && Math.hypot(px - x, py - y) <= zone.radius + 22) {
         return { zone, x, y };
       }
     }
