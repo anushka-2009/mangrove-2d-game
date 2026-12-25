@@ -1045,6 +1045,30 @@
     ctx.restore();
   }
 
+  function drawStormEffects() {
+    if (level < 2 || waterLevel < 0.25) return;
+    const intensity = Math.min(1, (waterLevel - 0.25) / 0.65);
+
+    // Subtle darkening storm tint
+    ctx.save();
+    ctx.fillStyle = `rgba(14, 40, 56, ${(intensity * 0.24).toFixed(3)})`;
+    ctx.fillRect(0, 0, width, height);
+
+    // Animated slanted rain streaks
+    const count = Math.floor(28 + intensity * 45);
+    ctx.strokeStyle = `rgba(220, 244, 255, ${(0.2 + intensity * 0.35).toFixed(2)})`;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    for (let i = 0; i < count; i++) {
+      const rx = ((i * 97.3 + time * 260) % (width + 120)) - 60;
+      const ry = ((i * 61.7 + time * 560) % (height + 80)) - 40;
+      ctx.moveTo(rx, ry);
+      ctx.lineTo(rx - 10, ry + 22);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
   let lastTime = performance.now();
   function render(now) {
     const dt = Math.min((now - lastTime) / 1000, 0.05);
@@ -1062,6 +1086,7 @@
     drawPlacementIndicator();
     updateEffects(dt);
     drawVillage(dt);
+    drawStormEffects();
 
     requestAnimationFrame(render);
   }
