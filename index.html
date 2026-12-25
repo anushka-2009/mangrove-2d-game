@@ -75,6 +75,15 @@
     <div id="timerPill" class="hud-pill hud-progress hidden" aria-label="Countdown timer">
       <span>Time: <strong id="countdownTimer">60</strong>s</span>
     </div>
+    <div id="waterMeterPill" class="hud-pill hud-progress hidden" aria-label="Ocean water level meter">
+      <span>Tide <span id="tideWarning" class="hidden" aria-hidden="true">⚠</span></span>
+      <span style="display:inline-block;width:64px;height:10px;background:rgba(12,40,48,0.18);border-radius:99px;overflow:hidden;vertical-align:middle;margin-left:6px;">
+        <span id="waterLevelBar" style="display:block;height:100%;width:20%;background:linear-gradient(90deg,#19a7bd,#ff6b4a);border-radius:99px;transition:width 0.3s ease;"></span>
+      </span>
+    </div>
+    <div id="coastalHealthPill" class="hud-pill hud-progress hidden" aria-label="Coastal health">
+      <span>Coast: <strong id="coastalHealthVal">100</strong>%</span>
+    </div>
     <button id="startWaveBtn" class="btn btn-ghost hidden" type="button">Send Wave</button>
     <button id="backToTitleBtn" class="btn btn-ghost" type="button">Back to Welcome</button>
   </header>

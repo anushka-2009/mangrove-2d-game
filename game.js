@@ -40,6 +40,11 @@
   const confirmPlantBtn = document.getElementById('confirmPlantBtn');
   const timerPill = document.getElementById('timerPill');
   const countdownTimerEl = document.getElementById('countdownTimer');
+  const waterMeterPill = document.getElementById('waterMeterPill');
+  const waterLevelBar = document.getElementById('waterLevelBar');
+  const tideWarningEl = document.getElementById('tideWarning');
+  const coastalHealthPill = document.getElementById('coastalHealthPill');
+  const coastalHealthValEl = document.getElementById('coastalHealthVal');
   const multiplierBadgeEl = document.getElementById('multiplierBadge');
   const victoryModal = document.getElementById('victoryModal');
   const victoryTitleEl = document.getElementById('victoryTitle');
@@ -91,6 +96,10 @@
   let blockStreak = 0;
   let scoreMultiplier = 1;
   let bestMultiplier = 1;
+  // Phase 7: Rising ocean state
+  let level = 1;
+  let waterLevel = 0; // 0..1
+  let risingSoundPlayed = false;
 
   // Clouds
   const clouds = Array.from({ length: 6 }, (_, i) => ({
@@ -144,7 +153,8 @@
 
   // Coastline Y curve at normalized x (0..1)
   function getShorelineY(nx) {
-    return height * (0.64 + Math.sin(nx * Math.PI * 1.15 + 0.35) * 0.028 + Math.cos(nx * Math.PI * 2.3) * 0.012);
+    const tideRise = waterLevel * 0.045;
+    return height * (0.64 + tideRise + Math.sin(nx * Math.PI * 1.15 + 0.35) * 0.028 + Math.cos(nx * Math.PI * 2.3) * 0.012);
   }
 
   function drawSky() {
@@ -586,15 +596,34 @@
     if (phase === 3 && isPlaying && !phase5Finished) {
       phase5TimeLeft = Math.max(0, phase5TimeLeft - dt);
       if (countdownTimerEl) countdownTimerEl.textContent = String(Math.ceil(phase5TimeLeft));
+
+      // Phase 7: Rising ocean tide & coastal health meter
+      if (level >= 2) {
+        waterLevel = Math.min(1, waterLevel + dt * 0.022);
+        if (waterLevelBar) waterLevelBar.style.width = `${Math.round(18 + waterLevel * 82)}%`;
+        if (waterLevel >= 0.65 && tideWarningEl) {
+          tideWarningEl.classList.remove('hidden');
+          if (!risingSoundPlayed) {
+            risingSoundPlayed = true;
+            window.tropicalAudio.playRisingWater();
+            showToast('⚠ High tide warning! Moderately powerful waves incoming.');
+          }
+        }
+      }
+      if (coastalHealthValEl) {
+        const avg = Math.round(houses.reduce((s, h) => s + h.hp, 0) / houses.length);
+        coastalHealthValEl.textContent = String(avg);
+      }
+
       if (phase5TimeLeft <= 0) {
         phase5Finished = true;
         showVictoryScreen();
       }
 
       waveSpawnTimer -= dt;
-      if (waveSpawnTimer <= 0 && incomingWaves.length < 4) {
+      if (waveSpawnTimer <= 0 && incomingWaves.length < (level >= 2 ? 5 : 4)) {
         spawnIncomingWave();
-        waveSpawnTimer = 2.6 + Math.random() * 1.4;
+        waveSpawnTimer = level >= 2 ? 2.0 + Math.random() * 1.1 : 2.6 + Math.random() * 1.4;
       }
     }
 
@@ -1313,7 +1342,31 @@
     nextLevelBtn.addEventListener('click', () => {
       window.tropicalAudio.playButtonClick();
       victoryModal.classList.add('hidden');
-      showToast('Level 2 coming soon! Thanks for protecting Mangrove Island.');
+      level = 2;
+      waterLevel = 0.15;
+      risingSoundPlayed = false;
+      phase = 3;
+      phase5TimeLeft = 60;
+      phase5Finished = false;
+      blockStreak = 0;
+      scoreMultiplier = 1;
+      if (multiplierBadgeEl) multiplierBadgeEl.textContent = '1x';
+      if (waterMeterPill) waterMeterPill.classList.remove('hidden');
+      if (coastalHealthPill) coastalHealthPill.classList.remove('hidden');
+      if (tideWarningEl) tideWarningEl.classList.add('hidden');
+      if (waterLevelBar) waterLevelBar.style.width = '28%';
+      for (const h of houses) {
+        h.hp = h.maxHp;
+        h.shake = 0;
+        h.flash = 0;
+      }
+      incomingWaves.length = 0;
+      inventory = { red: 3, black: 2, white: 2 };
+      updateInventoryUI();
+      hudObjective.innerHTML = 'Phase 7 (Level 2): <strong>The Rising Ocean</strong> — protect the shore as the tide rises!';
+      window.tropicalAudio.playRisingWater();
+      showToast('Level 2: The Rising Ocean has begun!');
+      spawnIncomingWave();
     });
   }
 
