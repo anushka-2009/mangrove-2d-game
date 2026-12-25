@@ -69,6 +69,10 @@
     <div class="hud-pill hud-progress" aria-label="Planted mangroves">
       <span>Planted: <strong id="plantedCount">0</strong> / <strong id="totalZones">5</strong></span>
     </div>
+    <div id="scorePill" class="hud-pill hud-progress hidden" aria-label="Protection score">
+      <span>Score: <strong id="protectionScore">0</strong></span>
+    </div>
+    <button id="startWaveBtn" class="btn btn-ghost hidden" type="button">Send Wave</button>
     <button id="backToTitleBtn" class="btn btn-ghost" type="button">Back to Welcome</button>
   </header>
 
@@ -143,7 +147,8 @@
       </p>
       <div class="modal-footer" style="gap: 10px;">
         <button id="keepPlantingBtn" class="btn btn-secondary" type="button">Keep Planting</button>
-        <button id="restartPhaseBtn" class="btn btn-primary" type="button">Replay Phase 2</button>
+        <button id="restartPhaseBtn" class="btn btn-secondary" type="button">Replay Phase 2</button>
+        <button id="launchWavePhaseBtn" class="btn btn-primary" type="button">Start Phase 3: Wave Attack</button>
       </div>
     </div>
   </div>

@@ -31,6 +31,11 @@
   const closeContinueModalBtn = document.getElementById('closeContinueModalBtn');
   const keepPlantingBtn = document.getElementById('keepPlantingBtn');
   const restartPhaseBtn = document.getElementById('restartPhaseBtn');
+  const launchWavePhaseBtn = document.getElementById('launchWavePhaseBtn');
+  const hudObjective = document.getElementById('hudObjective');
+  const scorePill = document.getElementById('scorePill');
+  const protectionScoreEl = document.getElementById('protectionScore');
+  const startWaveBtn = document.getElementById('startWaveBtn');
 
   let width = window.innerWidth;
   let height = window.innerHeight;
@@ -40,7 +45,7 @@
   let pointer = { x: -1000, y: -1000 };
   let hoveredZone = null;
 
-  // Phase 2 state
+  // Phase 2 & 3 state
   const speciesMeta = {
     red: { name: 'Red Mangrove', note: 'Prop roots weaken incoming waves!' },
     black: { name: 'Black Mangrove', note: 'Dense canopy traps coastal sand!' },
@@ -52,6 +57,14 @@
   let toastTimer = null;
   const soilParticles = [];
   const confirmationRings = [];
+
+  // Phase 3: Wave attack state
+  let phase = 2;
+  let protectionScore = 0;
+  let waveSpawnTimer = 0;
+  const incomingWaves = [];
+  const splashParticles = [];
+  const floatingTexts = [];
 
   // Clouds
   const clouds = Array.from({ length: 6 }, (_, i) => ({
@@ -424,6 +437,174 @@
       ctx.fill();
       ctx.globalAlpha = 1;
     }
+
+    // Water splash particles (Phase 3)
+    for (let i = splashParticles.length - 1; i >= 0; i--) {
+      const p = splashParticles[i];
+      p.age += dt;
+      if (p.age >= p.life) {
+        splashParticles.splice(i, 1);
+        continue;
+      }
+      p.vy += 220 * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      ctx.fillStyle = `rgba(255, 255, 255, ${(1 - p.age / p.life) * 0.9})`;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Floating protection score indicators (Phase 3)
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      const ft = floatingTexts[i];
+      ft.age += dt;
+      if (ft.age >= ft.life) {
+        floatingTexts.splice(i, 1);
+        continue;
+      }
+      ft.y -= 36 * dt;
+      const alpha = 1 - ft.age / ft.life;
+      ctx.save();
+      ctx.font = '800 17px "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = `rgba(9, 60, 66, ${alpha * 0.75})`;
+      ctx.strokeText(ft.text, ft.x, ft.y);
+      ctx.fillStyle = ft.color.replace('ALPHA', alpha.toFixed(2));
+      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.restore();
+    }
+  }
+
+  function spawnSplash(x, y, count = 12) {
+    for (let i = 0; i < count; i++) {
+      const angle = -Math.PI + Math.random() * Math.PI;
+      const speed = 35 + Math.random() * 90;
+      splashParticles.push({
+        x: x + (Math.random() - 0.5) * 32,
+        y: y + (Math.random() - 0.5) * 6,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 30,
+        r: 2 + Math.random() * 3.5,
+        age: 0,
+        life: 0.45 + Math.random() * 0.3
+      });
+    }
+  }
+
+  function spawnFloatingScore(x, y, text, isPositive = true) {
+    floatingTexts.push({
+      x,
+      y,
+      text,
+      color: isPositive ? 'rgba(130, 255, 214, ALPHA)' : 'rgba(255, 200, 140, ALPHA)',
+      age: 0,
+      life: 1.35
+    });
+  }
+
+  function spawnIncomingWave(targetZoneIndex = null) {
+    const idx = targetZoneIndex !== null
+      ? targetZoneIndex
+      : Math.floor(Math.random() * plantingZones.length);
+    const z = plantingZones[idx];
+    const startY = height * 0.44;
+    incomingWaves.push({
+      x: z.rx * width + (Math.random() - 0.5) * 28,
+      y: startY,
+      targetY: z.ry * height + 10,
+      width: 96 + Math.random() * 26,
+      height: 22,
+      speed: 78 + Math.random() * 22,
+      slowed: false,
+      hitBarrier: false,
+      resolved: false,
+      alpha: 0.92,
+      zone: z
+    });
+  }
+
+  function updateAndDrawWaves(dt) {
+    if (phase === 3 && isPlaying) {
+      waveSpawnTimer -= dt;
+      if (waveSpawnTimer <= 0 && incomingWaves.length < 4) {
+        spawnIncomingWave();
+        waveSpawnTimer = 2.8 + Math.random() * 1.4;
+      }
+    }
+
+    for (let i = incomingWaves.length - 1; i >= 0; i--) {
+      const w = incomingWaves[i];
+      w.y += w.speed * dt;
+
+      // Check collision with planted mangrove barrier
+      if (!w.hitBarrier) {
+        const zx = w.zone.rx * width;
+        const zy = w.zone.ry * height;
+        if (w.zone.planted && w.y >= zy - 26 && Math.abs(w.x - zx) < w.zone.radius + w.width * 0.35) {
+          w.hitBarrier = true;
+          w.slowed = true;
+          w.speed *= 0.34;      // Visibly slow down after hitting mangrove barrier
+          w.height *= 0.52;     // Shrink wave energy
+          w.alpha = 0.55;
+          window.tropicalAudio.playWaterSplash(1.0);
+          spawnSplash(w.x, zy - 6, 16);
+
+          const pts = w.zone.planted === 'red' ? 30 : 25;
+          protectionScore += pts;
+          protectionScoreEl.textContent = String(protectionScore);
+          spawnFloatingScore(w.x, zy - 44, `+${pts} Protected!`, true);
+        }
+      }
+
+      // Resolve when wave reaches shoreline
+      if (!w.resolved && w.y >= w.targetY) {
+        w.resolved = true;
+        if (!w.hitBarrier) {
+          window.tropicalAudio.playWaterSplash(0.65);
+          spawnSplash(w.x, w.targetY, 10);
+          spawnFloatingScore(w.x, w.targetY - 24, 'Unprotected!', false);
+        }
+      }
+
+      if (w.resolved) {
+        w.alpha -= dt * 1.25;
+        if (w.alpha <= 0) {
+          incomingWaves.splice(i, 1);
+          continue;
+        }
+      }
+
+      // Draw animated wave crest
+      ctx.save();
+      ctx.translate(w.x, w.y);
+      ctx.globalAlpha = Math.max(0, w.alpha);
+
+      const curl = Math.sin(time * 5 + w.x * 0.05) * 3;
+      const hw = w.width / 2;
+
+      // Translucent wave body
+      ctx.fillStyle = w.slowed ? 'rgba(92, 224, 218, 0.72)' : 'rgba(20, 152, 184, 0.85)';
+      ctx.beginPath();
+      ctx.moveTo(-hw, 0);
+      ctx.quadraticCurveTo(-hw * 0.45, -w.height + curl, 0, -w.height - curl * 0.5);
+      ctx.quadraticCurveTo(hw * 0.45, -w.height - curl, hw, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // White foaming crest line
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+      ctx.lineWidth = w.slowed ? 3 : 4.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-hw * 0.88, -2);
+      ctx.quadraticCurveTo(-hw * 0.4, -w.height + curl, 0, -w.height - curl * 0.5);
+      ctx.quadraticCurveTo(hw * 0.4, -w.height - curl, hw * 0.88, -2);
+      ctx.stroke();
+
+      ctx.restore();
+    }
   }
 
   function drawPlantingZones(dt) {
@@ -625,6 +806,7 @@
     drawBirds(dt);
     drawOcean();
     drawBeach();
+    updateAndDrawWaves(dt);
     drawPlantingZones(dt);
     updateEffects(dt);
     drawVillage();
@@ -846,6 +1028,34 @@
   restartPhaseBtn.addEventListener('click', () => {
     window.tropicalAudio.playButtonClick();
     resetPhase2();
+  });
+
+  function startPhase3() {
+    phase = 3;
+    waveSpawnTimer = 0.4;
+    continueModal.classList.add('hidden');
+    scorePill.classList.remove('hidden');
+    startWaveBtn.classList.remove('hidden');
+    hudObjective.innerHTML = 'Phase 3: <strong>Protect the village</strong> — watch waves slow at mangrove barriers!';
+
+    // Top up saplings slightly so player can reinforce open zones
+    inventory.red = Math.max(inventory.red, 1);
+    inventory.black = Math.max(inventory.black, 1);
+    inventory.white = Math.max(inventory.white, 1);
+    updateInventoryUI();
+
+    showToast('Phase 3 started! Incoming waves ahead.');
+    spawnIncomingWave();
+  }
+
+  launchWavePhaseBtn.addEventListener('click', () => {
+    window.tropicalAudio.playButtonClick();
+    startPhase3();
+  });
+
+  startWaveBtn.addEventListener('click', () => {
+    window.tropicalAudio.playButtonClick();
+    spawnIncomingWave();
   });
 
   continueModal.addEventListener('click', (e) => {
