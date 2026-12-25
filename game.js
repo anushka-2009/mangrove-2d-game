@@ -326,6 +326,37 @@
     ctx.closePath();
     ctx.fill();
 
+    // Phase 16: Narrow animated water channels leading toward the coastal houses
+    if (level >= 2) {
+      ctx.save();
+      for (const h of houses) {
+        const cx = h.rx * width;
+        const topY = getShorelineY(h.rx) - 4;
+        const botY = h.ry * height - 24;
+        const chGrad = ctx.createLinearGradient(cx, topY, cx, botY);
+        chGrad.addColorStop(0, 'rgba(78, 212, 208, 0.88)');
+        chGrad.addColorStop(1, 'rgba(25, 167, 189, 0.45)');
+        ctx.fillStyle = chGrad;
+        ctx.beginPath();
+        ctx.moveTo(cx - 26, topY);
+        ctx.lineTo(cx + 26, topY);
+        ctx.lineTo(cx + 16, botY);
+        ctx.lineTo(cx - 16, botY);
+        ctx.closePath();
+        ctx.fill();
+
+        // Subtle flowing ripple inside channel
+        const ry = topY + ((time * 36 + h.id * 22) % Math.max(20, botY - topY));
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx - 10, ry);
+        ctx.lineTo(cx + 10, ry);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     // Shells & pebbles
     for (const s of shells) {
       const x = s.rx * width;
