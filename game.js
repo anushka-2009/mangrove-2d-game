@@ -91,11 +91,11 @@
   const splashParticles = [];
   const floatingTexts = [];
 
-  // Phase 5: Three coastal houses with individual health bars & countdown timer
+  // Phase 5 & 20: Three coastal protection zones with individual health bars & countdown timer
   const houses = [
-    { id: 0, name: 'West House', rx: 0.22, ry: 0.85, scale: 0.96, roof: '#d96b43', wall: '#fff4de', hp: 100, maxHp: 100, shake: 0, flash: 0 },
-    { id: 1, name: 'Center House', rx: 0.53, ry: 0.855, scale: 1.04, roof: '#c85a3b', wall: '#fff7e8', hp: 100, maxHp: 100, shake: 0, flash: 0 },
-    { id: 2, name: 'East House', rx: 0.80, ry: 0.85, scale: 0.94, roof: '#e07a5f', wall: '#fff4de', hp: 100, maxHp: 100, shake: 0, flash: 0 }
+    { id: 0, name: 'Village Zone', rx: 0.22, ry: 0.85, scale: 0.96, roof: '#d96b43', wall: '#fff4de', hp: 100, maxHp: 100, shake: 0, flash: 0 },
+    { id: 1, name: 'Wildlife Zone', rx: 0.53, ry: 0.855, scale: 1.04, roof: '#c85a3b', wall: '#fff7e8', hp: 100, maxHp: 100, shake: 0, flash: 0 },
+    { id: 2, name: 'Fishing Zone', rx: 0.80, ry: 0.85, scale: 0.94, roof: '#e07a5f', wall: '#fff4de', hp: 100, maxHp: 100, shake: 0, flash: 0 }
   ];
   let phase5TimeLeft = 60;
   let phase5Finished = false;
@@ -1026,11 +1026,11 @@
     ctx.roundRect(-bw / 2, 0, bw * ratio, bh, 4);
     ctx.fill();
 
-    // Numeric HP label
+    // Numeric HP label + Zone name
     ctx.font = '700 10px "Segoe UI", system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = '#ffffff';
-    ctx.fillText(`${Math.round(house.hp)}%`, 0, -5);
+    ctx.fillText(`${house.name} ${Math.round(house.hp)}%`, 0, -5);
 
     // Bouncing warning icon when damaged
     if (house.hp <= 60 && house.hp > 0) {
