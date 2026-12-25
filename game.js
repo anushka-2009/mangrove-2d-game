@@ -106,6 +106,7 @@
   let level = 1;
   let waterLevel = 0; // 0..1
   let risingSoundPlayed = false;
+  let screenShake = 0;
 
   // Clouds
   const clouds = Array.from({ length: 6 }, (_, i) => ({
@@ -741,6 +742,7 @@
             nearest.hp = Math.max(0, nearest.hp - 20);
             nearest.shake = 0.45;
             nearest.flash = 0.45;
+            screenShake = 0.28;
             window.tropicalAudio.playHouseHit();
             spawnSplash(w.x, w.targetY, 12);
             spawnFloatingScore(nearest.rx * width, nearest.ry * height - 74, `-20 ${nearest.name}`, false);
@@ -1140,6 +1142,12 @@
     time += dt;
 
     ctx.clearRect(0, 0, width, height);
+    ctx.save();
+    if (screenShake > 0) {
+      screenShake = Math.max(0, screenShake - dt);
+      const mag = screenShake * 18;
+      ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+    }
     drawSky();
     drawClouds(dt);
     drawBirds(dt);
@@ -1151,6 +1159,7 @@
     updateEffects(dt);
     drawVillage(dt);
     drawStormEffects();
+    ctx.restore();
 
     requestAnimationFrame(render);
   }
