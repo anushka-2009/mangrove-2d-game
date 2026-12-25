@@ -17,6 +17,21 @@
   const soundLabel = document.getElementById('soundLabel');
   const zoneTooltip = document.getElementById('zoneTooltip');
 
+  // Phase 2 UI elements
+  const saplingTray = document.getElementById('saplingTray');
+  const saplingCards = Array.from(document.querySelectorAll('.sapling-card'));
+  const totalInventoryEl = document.getElementById('totalInventory');
+  const plantedCountEl = document.getElementById('plantedCount');
+  const totalZonesEl = document.getElementById('totalZones');
+  const continueBtn = document.getElementById('continueBtn');
+  const plantToast = document.getElementById('plantToast');
+  const dragGhost = document.getElementById('dragGhost');
+  const continueModal = document.getElementById('continueModal');
+  const continueModalText = document.getElementById('continueModalText');
+  const closeContinueModalBtn = document.getElementById('closeContinueModalBtn');
+  const keepPlantingBtn = document.getElementById('keepPlantingBtn');
+  const restartPhaseBtn = document.getElementById('restartPhaseBtn');
+
   let width = window.innerWidth;
   let height = window.innerHeight;
   let dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -24,6 +39,19 @@
   let isPlaying = false;
   let pointer = { x: -1000, y: -1000 };
   let hoveredZone = null;
+
+  // Phase 2 state
+  const speciesMeta = {
+    red: { name: 'Red Mangrove', note: 'Prop roots weaken incoming waves!' },
+    black: { name: 'Black Mangrove', note: 'Dense canopy traps coastal sand!' },
+    white: { name: 'White Mangrove', note: 'Thrives along sandy tide pools!' }
+  };
+  let inventory = { red: 3, black: 2, white: 2 };
+  let selectedSpecies = 'red';
+  let draggingSpecies = null;
+  let toastTimer = null;
+  const soilParticles = [];
+  const confirmationRings = [];
 
   // Clouds
   const clouds = Array.from({ length: 6 }, (_, i) => ({
@@ -45,12 +73,13 @@
 
   // Mangrove planting zones (normalized coordinates along the beach)
   const plantingZones = [
-    { id: 1, label: 'West Tide Pool – Ideal for young mangroves', rx: 0.17, ry: 0.71, radius: 34 },
-    { id: 2, label: 'Cove Bank – Buffers incoming reef waves', rx: 0.34, ry: 0.69, radius: 36 },
-    { id: 3, label: 'Village Front – Shields coastal cottages', rx: 0.53, ry: 0.675, radius: 36 },
-    { id: 4, label: 'East Sandbar – Prevents shoreline erosion', rx: 0.73, ry: 0.695, radius: 35 },
-    { id: 5, label: 'Lagoon Edge – Restores seabird habitat', rx: 0.88, ry: 0.725, radius: 32 }
+    { id: 1, label: 'West Tide Pool – Ideal for young mangroves', rx: 0.17, ry: 0.71, radius: 34, planted: null, growth: 0, plantedAt: 0 },
+    { id: 2, label: 'Cove Bank – Buffers incoming reef waves', rx: 0.34, ry: 0.69, radius: 36, planted: null, growth: 0, plantedAt: 0 },
+    { id: 3, label: 'Village Front – Shields coastal cottages', rx: 0.53, ry: 0.675, radius: 36, planted: null, growth: 0, plantedAt: 0 },
+    { id: 4, label: 'East Sandbar – Prevents shoreline erosion', rx: 0.73, ry: 0.695, radius: 35, planted: null, growth: 0, plantedAt: 0 },
+    { id: 5, label: 'Lagoon Edge – Restores seabird habitat', rx: 0.88, ry: 0.725, radius: 32, planted: null, growth: 0, plantedAt: 0 }
   ];
+  totalZonesEl.textContent = String(plantingZones.length);
 
   // Decorative beach shells/pebbles
   const shells = Array.from({ length: 22 }, () => ({
@@ -255,45 +284,212 @@
     }
   }
 
-  function drawPlantingZones() {
+  function drawMangroveTree(x, y, species, scale) {
+    ctx.save();
+    ctx.translate(x, y);
+    const sway = Math.sin(time * 2.1 + x * 0.03) * 2.5 * scale;
+    ctx.scale(scale, scale);
+
+    // Soft shadow on wet sand
+    ctx.fillStyle = 'rgba(14, 72, 62, 0.24)';
+    ctx.beginPath();
+    ctx.ellipse(0, 6, 26, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (species === 'red') {
+      // Arching prop roots
+      ctx.strokeStyle = '#7c5333';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, -18);
+      ctx.quadraticCurveTo(-14, -2, -20, 8);
+      ctx.moveTo(0, -18);
+      ctx.quadraticCurveTo(14, -2, 20, 8);
+      ctx.moveTo(0, -16);
+      ctx.lineTo(0, 8);
+      ctx.stroke();
+
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = '#6d4c33';
+      ctx.beginPath();
+      ctx.moveTo(0, -16);
+      ctx.lineTo(sway * 0.4, -36);
+      ctx.stroke();
+
+      ctx.fillStyle = '#1f8a5b';
+      ctx.beginPath();
+      ctx.ellipse(-12 + sway, -34, 15, 10, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#2ca56d';
+      ctx.beginPath();
+      ctx.ellipse(12 + sway, -34, 15, 10, 0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#3bbd7f';
+      ctx.beginPath();
+      ctx.ellipse(sway, -44, 15, 11, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (species === 'black') {
+      // Pneumatophores (breathing roots)
+      ctx.strokeStyle = '#6b513b';
+      ctx.lineWidth = 2.8;
+      ctx.lineCap = 'round';
+      [-18, -10, 10, 18].forEach((rx) => {
+        ctx.beginPath();
+        ctx.moveTo(rx, 8);
+        ctx.lineTo(rx, -2);
+        ctx.stroke();
+      });
+
+      ctx.strokeStyle = '#5b402c';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(0, 6);
+      ctx.lineTo(sway * 0.4, -34);
+      ctx.stroke();
+
+      ctx.fillStyle = '#1b6f5c';
+      ctx.beginPath();
+      ctx.arc(-13 + sway, -32, 13, 0, Math.PI * 2);
+      ctx.arc(13 + sway, -32, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#238c73';
+      ctx.beginPath();
+      ctx.arc(sway, -42, 15, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // White mangrove
+      ctx.strokeStyle = '#7c5c43';
+      ctx.lineWidth = 4.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, 6);
+      ctx.lineTo(sway * 0.4, -34);
+      ctx.moveTo(0, -10);
+      ctx.quadraticCurveTo(-12, -4, -15, 6);
+      ctx.moveTo(0, -10);
+      ctx.quadraticCurveTo(12, -4, 15, 6);
+      ctx.stroke();
+
+      ctx.fillStyle = '#46b36c';
+      ctx.beginPath();
+      ctx.arc(-11 + sway, -34, 12, 0, Math.PI * 2);
+      ctx.arc(11 + sway, -34, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#67cb82';
+      ctx.beginPath();
+      ctx.arc(sway, -44, 14, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  function updateEffects(dt) {
+    // Confirmation rings
+    for (let i = confirmationRings.length - 1; i >= 0; i--) {
+      const r = confirmationRings[i];
+      r.age += dt;
+      if (r.age >= r.life) {
+        confirmationRings.splice(i, 1);
+        continue;
+      }
+      const t = r.age / r.life;
+      const rad = 18 + t * 56;
+      ctx.save();
+      ctx.strokeStyle = `rgba(255, 255, 255, ${(1 - t) * 0.9})`;
+      ctx.lineWidth = 4 * (1 - t);
+      ctx.beginPath();
+      ctx.ellipse(r.x, r.y, rad, rad * 0.46, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Soil digging particles
+    for (let i = soilParticles.length - 1; i >= 0; i--) {
+      const p = soilParticles[i];
+      p.age += dt;
+      if (p.age >= p.life) {
+        soilParticles.splice(i, 1);
+        continue;
+      }
+      p.vy += 260 * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      const alpha = 1 - p.age / p.life;
+      ctx.fillStyle = p.color;
+      ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function drawPlantingZones(dt) {
     hoveredZone = null;
+    const isHighlighting = isPlaying && (draggingSpecies || (selectedSpecies && inventory[selectedSpecies] > 0));
+
     for (const zone of plantingZones) {
       const x = zone.rx * width;
       const y = zone.ry * height;
       const dist = Math.hypot(pointer.x - x, pointer.y - y);
-      const isHovered = dist <= zone.radius + 8;
+      const isHovered = dist <= zone.radius + 14;
       if (isHovered) hoveredZone = { ...zone, x, y };
 
-      const pulse = Math.sin(time * 2.6 + zone.id) * 0.12 + 0.88;
+      if (zone.planted) {
+        // Springy growth animation (0 -> 1 with slight overshoot)
+        if (zone.growth < 1) {
+          zone.growth = Math.min(1, zone.growth + dt * 2.4);
+        }
+        const g = zone.growth;
+        const springScale = g < 1 ? 1 + Math.sin(g * Math.PI) * 0.22 * (1 - g) : 1;
+        const scale = (0.25 + 0.85 * g) * springScale;
+
+        // Subtle planted ring base
+        ctx.save();
+        ctx.fillStyle = 'rgba(23, 163, 152, 0.2)';
+        ctx.beginPath();
+        ctx.ellipse(x, y, zone.radius * 0.95, zone.radius * 0.44, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        drawMangroveTree(x, y, zone.planted, scale);
+        continue;
+      }
+
+      const pulse = Math.sin(time * (isHighlighting ? 4 : 2.6) + zone.id) * 0.12 + 0.88;
 
       ctx.save();
       ctx.translate(x, y);
 
       // Soft tide-pool highlight
       ctx.fillStyle = isHovered
-        ? 'rgba(23, 163, 152, 0.36)'
-        : 'rgba(23, 163, 152, 0.18)';
+        ? 'rgba(38, 208, 168, 0.46)'
+        : isHighlighting
+          ? 'rgba(23, 163, 152, 0.28)'
+          : 'rgba(23, 163, 152, 0.18)';
       ctx.beginPath();
       ctx.ellipse(0, 0, zone.radius * 1.15 * pulse, zone.radius * 0.56 * pulse, 0, 0, Math.PI * 2);
       ctx.fill();
 
       // Dashed mangrove zone ring
       ctx.setLineDash([7, 6]);
-      ctx.lineDashOffset = -time * 12;
-      ctx.strokeStyle = isHovered ? '#ffffff' : 'rgba(11, 114, 102, 0.88)';
-      ctx.lineWidth = isHovered ? 3 : 2.2;
+      ctx.lineDashOffset = -time * (isHighlighting ? 22 : 12);
+      ctx.strokeStyle = isHovered ? '#ffffff' : isHighlighting ? '#e8fff9' : 'rgba(11, 114, 102, 0.88)';
+      ctx.lineWidth = isHovered ? 3.5 : isHighlighting ? 2.8 : 2.2;
       ctx.beginPath();
       ctx.ellipse(0, 0, zone.radius * 1.12, zone.radius * 0.52, 0, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
 
       // Tiny sprout icon in center
-      ctx.fillStyle = '#0e7c7b';
+      ctx.fillStyle = isHovered ? '#ffffff' : '#0e7c7b';
       ctx.beginPath();
       ctx.ellipse(-5, -4, 6, 3.5, -0.5, 0, Math.PI * 2);
       ctx.ellipse(5, -5, 6, 3.5, 0.5, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = '#095256';
+      ctx.strokeStyle = isHovered ? '#0e7c7b' : '#095256';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(0, 4);
@@ -305,12 +501,14 @@
 
     if (hoveredZone && !welcomeOverlay.classList.contains('hidden')) {
       zoneTooltip.classList.add('hidden');
-    } else if (hoveredZone && isPlaying) {
-      zoneTooltip.textContent = hoveredZone.label;
+    } else if (hoveredZone && isPlaying && !draggingSpecies) {
+      zoneTooltip.textContent = hoveredZone.planted
+        ? `${speciesMeta[hoveredZone.planted].name} planted here ✓`
+        : hoveredZone.label;
       zoneTooltip.style.left = `${hoveredZone.x}px`;
-      zoneTooltip.style.top = `${hoveredZone.y - 16}px`;
+      zoneTooltip.style.top = `${hoveredZone.y - (hoveredZone.planted ? 58 : 16)}px`;
       zoneTooltip.classList.remove('hidden');
-      canvas.style.cursor = 'pointer';
+      canvas.style.cursor = hoveredZone.planted ? 'default' : 'pointer';
     } else {
       zoneTooltip.classList.add('hidden');
       canvas.style.cursor = 'default';
@@ -427,16 +625,166 @@
     drawBirds(dt);
     drawOcean();
     drawBeach();
-    drawPlantingZones();
+    drawPlantingZones(dt);
+    updateEffects(dt);
     drawVillage();
 
     requestAnimationFrame(render);
   }
 
-  // Pointer tracking for planting zone hover
-  canvas.addEventListener('pointermove', (e) => {
+  // Phase 2 helpers
+  function updateInventoryUI() {
+    let total = 0;
+    for (const card of saplingCards) {
+      const sp = card.dataset.species;
+      const count = inventory[sp];
+      total += count;
+      const countEl = document.getElementById(`count-${sp}`);
+      if (countEl) countEl.textContent = String(count);
+      card.disabled = count <= 0;
+      const isSel = selectedSpecies === sp && count > 0;
+      card.classList.toggle('selected', isSel);
+      card.setAttribute('aria-pressed', String(isSel));
+    }
+    totalInventoryEl.textContent = String(total);
+
+    if (!inventory[selectedSpecies] || inventory[selectedSpecies] <= 0) {
+      const next = saplingCards.map((c) => c.dataset.species).find((sp) => inventory[sp] > 0);
+      selectedSpecies = next || null;
+      if (selectedSpecies) {
+        for (const card of saplingCards) {
+          const isSel = card.dataset.species === selectedSpecies;
+          card.classList.toggle('selected', isSel);
+          card.setAttribute('aria-pressed', String(isSel));
+        }
+      }
+    }
+
+    const planted = plantingZones.filter((z) => z.planted).length;
+    plantedCountEl.textContent = String(planted);
+
+    const canContinue = planted >= 1;
+    continueBtn.disabled = !canContinue;
+    continueBtn.classList.toggle('ready', canContinue);
+  }
+
+  function showToast(msg) {
+    plantToast.textContent = msg;
+    plantToast.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => plantToast.classList.add('hidden'), 2600);
+  }
+
+  function spawnPlantEffects(x, y) {
+    confirmationRings.push({ x, y, age: 0, life: 0.75 });
+    const colors = ['#c9a165', '#a67c52', '#8c6239', '#e6c58e', '#76d7c4'];
+    for (let i = 0; i < 18; i++) {
+      const angle = Math.PI + Math.random() * Math.PI;
+      const speed = 45 + Math.random() * 110;
+      soilParticles.push({
+        x: x + (Math.random() - 0.5) * 20,
+        y: y + (Math.random() - 0.5) * 8,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 40,
+        r: 2.5 + Math.random() * 3.5,
+        color: colors[i % colors.length],
+        age: 0,
+        life: 0.55 + Math.random() * 0.35
+      });
+    }
+  }
+
+  function findZoneAt(px, py) {
+    for (const zone of plantingZones) {
+      const x = zone.rx * width;
+      const y = zone.ry * height;
+      if (!zone.planted && Math.hypot(px - x, py - y) <= zone.radius + 22) {
+        return { zone, x, y };
+      }
+    }
+    return null;
+  }
+
+  function plantInZone(zone, x, y, species) {
+    if (!species || inventory[species] <= 0 || zone.planted) return false;
+    zone.planted = species;
+    zone.growth = 0;
+    zone.plantedAt = time;
+    inventory[species] -= 1;
+
+    window.tropicalAudio.playSoilDig();
+    window.tropicalAudio.playPlantSuccess();
+    spawnPlantEffects(x, y);
+    updateInventoryUI();
+
+    const planted = plantingZones.filter((z) => z.planted).length;
+    const meta = speciesMeta[species];
+    if (planted === plantingZones.length) {
+      showToast(`All ${planted} zones restored! Click Continue to celebrate.`);
+    } else {
+      showToast(`${meta.name} planted! ${meta.note}`);
+    }
+    return true;
+  }
+
+  function resetPhase2() {
+    inventory = { red: 3, black: 2, white: 2 };
+    selectedSpecies = 'red';
+    for (const z of plantingZones) {
+      z.planted = null;
+      z.growth = 0;
+    }
+    updateInventoryUI();
+    continueModal.classList.add('hidden');
+  }
+
+  // Sapling card click & drag
+  for (const card of saplingCards) {
+    card.addEventListener('pointerdown', (e) => {
+      const sp = card.dataset.species;
+      if (inventory[sp] <= 0) return;
+      e.preventDefault();
+      window.tropicalAudio.playButtonClick();
+      selectedSpecies = sp;
+      draggingSpecies = sp;
+      updateInventoryUI();
+
+      const svg = card.querySelector('.sapling-svg');
+      dragGhost.innerHTML = svg ? svg.outerHTML : '';
+      dragGhost.style.left = `${e.clientX}px`;
+      dragGhost.style.top = `${e.clientY}px`;
+      dragGhost.classList.remove('hidden');
+    });
+  }
+
+  window.addEventListener('pointermove', (e) => {
     pointer.x = e.clientX;
     pointer.y = e.clientY;
+    if (draggingSpecies) {
+      dragGhost.style.left = `${e.clientX}px`;
+      dragGhost.style.top = `${e.clientY}px`;
+    }
+  });
+
+  window.addEventListener('pointerup', (e) => {
+    if (!draggingSpecies) return;
+    const sp = draggingSpecies;
+    draggingSpecies = null;
+    dragGhost.classList.add('hidden');
+
+    const hit = findZoneAt(e.clientX, e.clientY);
+    if (hit) {
+      plantInZone(hit.zone, hit.x, hit.y, sp);
+    }
+  });
+
+  // Also support click-to-select then click-zone
+  canvas.addEventListener('click', (e) => {
+    if (!isPlaying || !selectedSpecies || inventory[selectedSpecies] <= 0) return;
+    const hit = findZoneAt(e.clientX, e.clientY);
+    if (hit) {
+      plantInZone(hit.zone, hit.x, hit.y, selectedSpecies);
+    }
   });
 
   canvas.addEventListener('pointerleave', () => {
@@ -452,16 +800,20 @@
   // UI interactions
   function enterCoastline() {
     isPlaying = true;
+    window.tropicalAudio.playButtonClick();
     window.tropicalAudio.playUiChime();
     welcomeOverlay.classList.add('hidden');
     howToPlayModal.classList.add('hidden');
     hud.classList.remove('hidden');
+    saplingTray.classList.remove('hidden');
+    updateInventoryUI();
   }
 
   function returnToWelcome() {
     isPlaying = false;
-    window.tropicalAudio.playUiChime();
+    window.tropicalAudio.playButtonClick();
     hud.classList.add('hidden');
+    saplingTray.classList.add('hidden');
     zoneTooltip.classList.add('hidden');
     welcomeOverlay.classList.remove('hidden');
   }
@@ -470,12 +822,45 @@
   modalStartBtn.addEventListener('click', enterCoastline);
   backToTitleBtn.addEventListener('click', returnToWelcome);
 
-  howToPlayBtn.addEventListener('click', () => {
+  continueBtn.addEventListener('click', () => {
+    if (continueBtn.disabled) return;
+    window.tropicalAudio.playButtonClick();
     window.tropicalAudio.playUiChime();
+    const planted = plantingZones.filter((z) => z.planted).length;
+    continueModalText.textContent = planted === plantingZones.length
+      ? `Amazing work! You planted all ${planted} mangrove zones and built a strong living shield for Mangrove Island's village.`
+      : `Nice start! You've planted ${planted} of ${plantingZones.length} mangrove zones. Keep planting to give the coastline even stronger protection.`;
+    continueModal.classList.remove('hidden');
+  });
+
+  closeContinueModalBtn.addEventListener('click', () => {
+    window.tropicalAudio.playButtonClick();
+    continueModal.classList.add('hidden');
+  });
+
+  keepPlantingBtn.addEventListener('click', () => {
+    window.tropicalAudio.playButtonClick();
+    continueModal.classList.add('hidden');
+  });
+
+  restartPhaseBtn.addEventListener('click', () => {
+    window.tropicalAudio.playButtonClick();
+    resetPhase2();
+  });
+
+  continueModal.addEventListener('click', (e) => {
+    if (e.target === continueModal) {
+      continueModal.classList.add('hidden');
+    }
+  });
+
+  howToPlayBtn.addEventListener('click', () => {
+    window.tropicalAudio.playButtonClick();
     howToPlayModal.classList.remove('hidden');
   });
 
   closeModalBtn.addEventListener('click', () => {
+    window.tropicalAudio.playButtonClick();
     howToPlayModal.classList.add('hidden');
   });
 
@@ -493,5 +878,6 @@
     soundToggle.setAttribute('aria-pressed', String(muted));
   });
 
+  updateInventoryUI();
   requestAnimationFrame(render);
 })();

@@ -164,6 +164,64 @@ class TropicalAudio {
     setTimeout(() => this.playMarimbaNote(659.25, 0.45, 0.24), 70);
   }
 
+  playButtonClick() {
+    this.start();
+    if (!this.ctx || this.isMuted) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(640, now);
+    osc.frequency.exponentialRampToValueAtTime(380, now + 0.07);
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.08);
+  }
+
+  playSoilDig() {
+    this.start();
+    if (!this.ctx || this.isMuted) return;
+    const now = this.ctx.currentTime;
+    // Two soft sandy digging scoops
+    [0, 0.14].forEach((delay, idx) => {
+      const dur = 0.16;
+      const bufferSize = Math.floor(this.ctx.sampleRate * dur);
+      const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+      }
+      const src = this.ctx.createBufferSource();
+      src.buffer = buffer;
+
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = idx === 0 ? 520 : 680;
+      filter.Q.value = 1.4;
+
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(0.001, now + delay);
+      gain.gain.linearRampToValueAtTime(0.32, now + delay + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.masterGain);
+      src.start(now + delay);
+    });
+  }
+
+  playPlantSuccess() {
+    this.start();
+    if (!this.ctx || this.isMuted) return;
+    setTimeout(() => this.playMarimbaNote(523.25, 0.45, 0.32), 200);
+    setTimeout(() => this.playMarimbaNote(659.25, 0.5, 0.3), 290);
+    setTimeout(() => this.playMarimbaNote(783.99, 0.7, 0.32), 380);
+  }
+
   toggleMute() {
     this.start();
     this.isMuted = !this.isMuted;
