@@ -772,10 +772,14 @@
     hoveredZone = null;
     const isHighlighting = isPlaying && (draggingSpecies || (selectedSpecies && inventory[selectedSpecies] > 0));
 
-    // Phase 13: Shifting sandbank drift in Level 2+
+    // Phase 13 & 14: Shifting sandbank & gently moving unplanted zones in Level 2+
     const shiftedZoneId = level >= 2 ? (Math.floor(time / 10) % plantingZones.length) + 1 : -1;
 
     for (const zone of plantingZones) {
+      if (zone.baseRx === undefined) zone.baseRx = zone.rx;
+      if (!zone.planted && level >= 2) {
+        zone.rx = zone.baseRx + Math.sin(time * 0.55 + zone.id * 1.4) * 0.025;
+      }
       zone.unavailable = !zone.planted && zone.id === shiftedZoneId;
       const x = zone.rx * width;
       const y = zone.ry * height;
