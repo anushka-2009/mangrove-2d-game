@@ -21,6 +21,7 @@
   const saplingTray = document.getElementById('saplingTray');
   const saplingCards = Array.from(document.querySelectorAll('.sapling-card'));
   const totalInventoryEl = document.getElementById('totalInventory');
+  const resourceWarningEl = document.getElementById('resourceWarning');
   const plantedCountEl = document.getElementById('plantedCount');
   const totalZonesEl = document.getElementById('totalZones');
   const continueBtn = document.getElementById('continueBtn');
@@ -1046,6 +1047,17 @@
       card.setAttribute('aria-pressed', String(isSel));
     }
     totalInventoryEl.textContent = String(total);
+    if (resourceWarningEl) {
+      if (total === 0) {
+        resourceWarningEl.textContent = '⚠ No saplings left!';
+        resourceWarningEl.classList.remove('hidden');
+      } else if (total <= 2) {
+        resourceWarningEl.textContent = '⚠ Low saplings!';
+        resourceWarningEl.classList.remove('hidden');
+      } else {
+        resourceWarningEl.classList.add('hidden');
+      }
+    }
 
     if (!inventory[selectedSpecies] || inventory[selectedSpecies] <= 0) {
       const next = saplingCards.map((c) => c.dataset.species).find((sp) => inventory[sp] > 0);
@@ -1149,7 +1161,11 @@
   for (const card of saplingCards) {
     card.addEventListener('pointerdown', (e) => {
       const sp = card.dataset.species;
-      if (inventory[sp] <= 0) return;
+      if (inventory[sp] <= 0) {
+        window.tropicalAudio.playResourceExhausted();
+        showToast('No saplings of this type left!');
+        return;
+      }
       e.preventDefault();
       window.tropicalAudio.playButtonClick();
       selectedSpecies = sp;
@@ -1361,7 +1377,7 @@
         h.flash = 0;
       }
       incomingWaves.length = 0;
-      inventory = { red: 3, black: 2, white: 2 };
+      inventory = { red: 2, black: 1, white: 1 };
       updateInventoryUI();
       hudObjective.innerHTML = 'Phase 7 (Level 2): <strong>The Rising Ocean</strong> — protect the shore as the tide rises!';
       window.tropicalAudio.playRisingWater();

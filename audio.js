@@ -255,6 +255,25 @@ class TropicalAudio {
     src.start(now);
   }
 
+  playResourceExhausted() {
+    this.start();
+    if (!this.ctx || this.isMuted) return;
+    [0, 0.14].forEach((delay) => {
+      const now = this.ctx.currentTime + delay;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(190, now);
+      osc.frequency.exponentialRampToValueAtTime(135, now + 0.11);
+      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+      osc.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(now);
+      osc.stop(now + 0.13);
+    });
+  }
+
   playSelectSound() {
     this.start();
     if (!this.ctx || this.isMuted) return;
@@ -341,6 +360,25 @@ class TropicalAudio {
     filter.connect(gain);
     gain.connect(this.masterGain);
     src.start(now);
+  }
+
+  playResourceExhausted() {
+    this.start();
+    if (!this.ctx || this.isMuted) return;
+    [0, 0.14].forEach((delay) => {
+      const now = this.ctx.currentTime + delay;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(190, now);
+      osc.frequency.exponentialRampToValueAtTime(135, now + 0.11);
+      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+      osc.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(now);
+      osc.stop(now + 0.13);
+    });
   }
 
   toggleMute() {
