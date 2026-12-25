@@ -263,6 +263,22 @@ class TropicalAudio {
     });
   }
 
+  playTick(urgent = false) {
+    this.start();
+    if (!this.ctx || this.isMuted) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(urgent ? 880 : 620, now);
+    gain.gain.setValueAtTime(urgent ? 0.18 : 0.1, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.07);
+  }
+
   playResourceExhausted() {
     this.start();
     if (!this.ctx || this.isMuted) return;
@@ -376,6 +392,22 @@ class TropicalAudio {
     [0, 0.22].forEach((delay) => {
       setTimeout(() => this.playMarimbaNote(440, 0.28, 0.26), delay * 1000);
     });
+  }
+
+  playTick(urgent = false) {
+    this.start();
+    if (!this.ctx || this.isMuted) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(urgent ? 880 : 620, now);
+    gain.gain.setValueAtTime(urgent ? 0.18 : 0.1, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.07);
   }
 
   playResourceExhausted() {

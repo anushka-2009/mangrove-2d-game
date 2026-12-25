@@ -615,8 +615,13 @@
 
   function updateAndDrawWaves(dt) {
     if (phase === 3 && isPlaying && !phase5Finished && !isPaused) {
+      const prevSec = Math.ceil(phase5TimeLeft);
       phase5TimeLeft = Math.max(0, phase5TimeLeft - dt);
-      if (countdownTimerEl) countdownTimerEl.textContent = String(Math.ceil(phase5TimeLeft));
+      const currSec = Math.ceil(phase5TimeLeft);
+      if (countdownTimerEl) countdownTimerEl.textContent = String(currSec);
+      if (currSec < prevSec && currSec <= 10 && currSec > 0) {
+        window.tropicalAudio.playTick(currSec <= 5);
+      }
 
       // Phase 7: Rising ocean tide & coastal health meter
       if (level >= 2) {
