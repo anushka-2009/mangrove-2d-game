@@ -546,14 +546,30 @@
       ? targetZoneIndex
       : Math.floor(Math.random() * plantingZones.length);
     const z = plantingZones[idx];
+    const targetX = z.rx * width;
+    const targetY = z.ry * height + 10;
     const startY = height * 0.44;
+
+    // Phase 9: Multi-directional waves (center, left-diagonal, right-diagonal)
+    const dirChoices = level >= 2 ? [-1, -0.5, 0, 0.5, 1] : [-0.45, 0, 0.45];
+    const dir = dirChoices[Math.floor(Math.random() * dirChoices.length)];
+    const startX = Math.max(40, Math.min(width - 40, targetX + dir * 180));
+    const dx = targetX - startX;
+    const dy = targetY - startY;
+    const len = Math.hypot(dx, dy) || 1;
+    const speed = (level >= 2 ? 92 : 78) + Math.random() * 20;
+
     incomingWaves.push({
-      x: z.rx * width + (Math.random() - 0.5) * 28,
+      x: startX,
       y: startY,
-      targetY: z.ry * height + 10,
+      targetY,
+      vx: (dx / len) * speed,
+      vy: (dy / len) * speed,
+      angle: Math.atan2(dx, dy),
+      dirLabel: dir > 0.2 ? '↙' : dir < -0.2 ? '↘' : '↓',
       width: 96 + Math.random() * 26,
-      height: 22,
-      speed: 78 + Math.random() * 22,
+      height: level >= 2 ? 26 : 22,
+      speed,
       slowed: false,
       hitBarrier: false,
       resolved: false,
@@ -630,7 +646,8 @@
 
     for (let i = incomingWaves.length - 1; i >= 0; i--) {
       const w = incomingWaves[i];
-      w.y += w.speed * dt;
+      w.x += (w.vx !== undefined ? w.vx : 0) * dt;
+      w.y += (w.vy !== undefined ? w.vy : w.speed) * dt;
 
       // Check collision with planted mangrove barrier
       if (!w.hitBarrier) {
@@ -640,6 +657,8 @@
           w.hitBarrier = true;
           w.slowed = true;
           w.speed *= 0.34;      // Visibly slow down after hitting mangrove barrier
+          if (w.vx !== undefined) w.vx *= 0.34;
+          if (w.vy !== undefined) w.vy *= 0.34;
           w.height *= 0.52;     // Shrink wave energy
           w.alpha = 0.55;
           window.tropicalAudio.playWaterSplash(1.0);
@@ -707,6 +726,17 @@
       ctx.save();
       ctx.translate(w.x, w.y);
       ctx.globalAlpha = Math.max(0, w.alpha);
+
+      // Phase 9: Directional warning arrow above incoming wave
+      if (!w.resolved && !w.slowed && w.dirLabel) {
+        const bob = Math.sin(time * 7 + w.x * 0.03) * 3;
+        ctx.font = '800 16px "Segoe UI", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#fff5be';
+        ctx.fillText(w.dirLabel, 0, -w.height - 10 + bob);
+      }
+
+      if (w.angle) ctx.rotate(-w.angle * 0.25);
 
       const curl = Math.sin(time * 5 + w.x * 0.05) * 3;
       const hw = w.width / 2;
