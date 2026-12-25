@@ -255,6 +255,14 @@ class TropicalAudio {
     src.start(now);
   }
 
+  playWaveWarning() {
+    this.start();
+    if (!this.ctx || this.isMuted) return;
+    [0, 0.22].forEach((delay) => {
+      setTimeout(() => this.playMarimbaNote(440, 0.28, 0.26), delay * 1000);
+    });
+  }
+
   playResourceExhausted() {
     this.start();
     if (!this.ctx || this.isMuted) return;
@@ -360,6 +368,14 @@ class TropicalAudio {
     filter.connect(gain);
     gain.connect(this.masterGain);
     src.start(now);
+  }
+
+  playWaveWarning() {
+    this.start();
+    if (!this.ctx || this.isMuted) return;
+    [0, 0.22].forEach((delay) => {
+      setTimeout(() => this.playMarimbaNote(440, 0.28, 0.26), delay * 1000);
+    });
   }
 
   playResourceExhausted() {

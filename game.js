@@ -37,6 +37,7 @@
   const scorePill = document.getElementById('scorePill');
   const protectionScoreEl = document.getElementById('protectionScore');
   const startWaveBtn = document.getElementById('startWaveBtn');
+  const pauseBtn = document.getElementById('pauseBtn');
   const cancelSelectBtn = document.getElementById('cancelSelectBtn');
   const confirmPlantBtn = document.getElementById('confirmPlantBtn');
   const timerPill = document.getElementById('timerPill');
@@ -82,6 +83,8 @@
   let phase = 2;
   let protectionScore = 0;
   let waveSpawnTimer = 0;
+  let isPaused = false;
+  let wavesSent = 0;
   const incomingWaves = [];
   const splashParticles = [];
   const floatingTexts = [];
@@ -610,7 +613,7 @@
   }
 
   function updateAndDrawWaves(dt) {
-    if (phase === 3 && isPlaying && !phase5Finished) {
+    if (phase === 3 && isPlaying && !phase5Finished && !isPaused) {
       phase5TimeLeft = Math.max(0, phase5TimeLeft - dt);
       if (countdownTimerEl) countdownTimerEl.textContent = String(Math.ceil(phase5TimeLeft));
 
@@ -1346,6 +1349,9 @@
     if (timerPill) timerPill.classList.remove('hidden');
     if (countdownTimerEl) countdownTimerEl.textContent = '60';
     startWaveBtn.classList.remove('hidden');
+    if (pauseBtn) pauseBtn.classList.remove('hidden');
+    isPaused = false;
+    wavesSent = 0;
     hudObjective.innerHTML = 'Phase 5: <strong>Protect all 3 coastal houses</strong> before time runs out!';
 
     // Top up saplings slightly so player can reinforce open zones
@@ -1365,8 +1371,22 @@
 
   startWaveBtn.addEventListener('click', () => {
     window.tropicalAudio.playButtonClick();
+    window.tropicalAudio.playWaveWarning();
+    wavesSent += 1;
     spawnIncomingWave();
+    if (wavesSent % 3 === 0) {
+      setTimeout(() => spawnIncomingWave(), 450);
+    }
   });
+
+  if (pauseBtn) {
+    pauseBtn.addEventListener('click', () => {
+      window.tropicalAudio.playButtonClick();
+      isPaused = !isPaused;
+      pauseBtn.textContent = isPaused ? 'Resume' : 'Pause';
+      showToast(isPaused ? 'Game paused.' : 'Game resumed!');
+    });
+  }
 
   if (victoryReplayBtn) {
     victoryReplayBtn.addEventListener('click', () => {
