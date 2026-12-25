@@ -51,6 +51,7 @@
   const multiplierBadgeEl = document.getElementById('multiplierBadge');
   const victoryModal = document.getElementById('victoryModal');
   const victoryTitleEl = document.getElementById('victoryTitle');
+  const victoryTrophyEl = document.getElementById('victoryTrophy');
   const victorySummaryEl = document.getElementById('victorySummary');
   const finalScoreEl = document.getElementById('finalScore');
   const housesSavedEl = document.getElementById('housesSaved');
@@ -622,6 +623,7 @@
     else if (alive >= 1) stars = 1;
 
     victoryTitleEl.textContent = stars === 3 ? 'Level 1 Mastered!' : stars >= 1 ? 'Level 1 Complete!' : 'Try Again!';
+    if (victoryTrophyEl) victoryTrophyEl.classList.toggle('hidden', stars < 3);
     victorySummaryEl.textContent = stars === 3
       ? 'Outstanding coastal defense! All three houses stand strong.'
       : stars >= 1
